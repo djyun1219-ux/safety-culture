@@ -1,0 +1,60 @@
+# 장 모듈 이식 규칙
+
+원본은 단일 HTML 플랫폼(`../공공기관 안전관리 안전문화 진단·개선 플랫폼 복사본.html`)이다.
+이 앱은 그 화면·문구·계산을 **그대로** React(Next.js App Router, TypeScript strict)로 옮긴다.
+새 기능·새 문구·새 기준을 만들지 않는다. 원본의 문구(번역본 인용, 쪽 번호, 판정 문구)는 한 글자도 바꾸지 않는다.
+
+## 원본 조각 (작업용 사본)
+`$SRC` = 원본 HTML을 `app.js`(마지막 `<script>` 내용)와 `body.html`(`<body>` ~ `<script>` 앞)로 나눠 둔 작업 폴더. 처음 이식할 때만 쓴 것으로 저장소에는 없다.
+
+- `$SRC/app.js` — 원본 JS. 장별 블록(줄 번호):
+  ch2 206–307 · ch3 308–404 · ch4 405–471 · ch5 472–521 · ch6 522–583 · ch7 584–636 · ch8 637–683 · ch9 684–724 · ch10 725–771
+  · 공통 위젯 76–81 · 대시보드 772–798 · `exportMd()`(장별 Markdown, `## N장` 으로 검색) 약 870–930 · 이벤트 바인딩 943–1034 (`$("#…")` id로 검색)
+- `$SRC/body.html` — 원본 정적 마크업. 장별 `<section class="view" id="view-chN">`:
+  ch2 337 · ch3 417 · ch4 511 · ch5 581 · ch6 632 · ch7 686 · ch8 741 · ch9 800 · ch10 874 (다음 section 전까지)
+- 상태 모양·예시 데이터: `src/lib/samples.ts` (원본 SAMPLE2…SAMPLE10, blank() 자동 추출). 같은 모양을 그대로 쓴다.
+
+## 장 폴더 구조 (`src/chapters/chN/`)
+1. `data.ts` — 원본 장 블록의 상수(문항·표). 손으로 옮기지 말고 node `vm`으로 해당 줄을 실행해 `JSON.stringify` 결과를 `export const`로 쓰는 방식을 권장(ch1/data.ts 참고). 타입을 붙인다.
+2. `logic.ts` — React 없는 순수 함수.
+   - `export function scores(S: AppState)` — 원본 `chNScores()`와 **같은 필드 이름·같은 계산**. 대시보드가 이 필드를 읽는다(아래 표).
+   - `export function status(S): "on"|"part"|""` — 원본 `homeRender`의 `st` 기준 그대로 (예: ch3 `done>=4?"on":done>=2?"part":""`).
+   - `export const isDone = (S) => …` — 원본 `doneMods()` 기준 그대로.
+   - `export function md(S): string[]` — 원본 `exportMd()`의 해당 장 부분(빈 줄 + `## N장 …` 머리부터 그 장 마지막 줄까지)을 그대로.
+   - 원본 보조 함수(예: `stdScore`, `ly7Score`, `spTop`)도 여기에.
+   - 상태 타입 `ChNState` 정의, `export const get = (S: AppState) => S.chN as ChNState`.
+3. `View.tsx` — `"use client"`, `export default function ChNView()`. 원본 section 마크업을 JSX로, 원본 `…Render()`/`…Out()`/`chNSummary()`를 상태 기반 컴포넌트로.
+4. `index.ts` — 이미 있음(`export { default as View } from "./View"; export * from "./logic";`). 그대로 둔다.
+
+## 사용할 공통 부품
+- `src/lib/store.ts`: `useAppState()`로 전체 상태 읽기, `update("chN", d => { … })`로 쓰기(저장·리렌더 자동, 그 장의 `sample`을 false로 — 원본 `clearSampleN()`과 같음). 원본이 clearSample을 부르지 않던 화면 전환용 변경(탭 선택 등)은 `update("chN", fn, { keepSample: true })`.
+- `src/components/ui.tsx`: `Seg`(원본 `seg()`; `cls="tri"` 지원), `Bar`/`Bars`(원본 `bar()`), `Verdict`(원본 `verdict()`), `Panel`, `Tool`(`.tool` 카드, id·title·src·lead), `Two`, `ModHead`(pg·title·steps), `PromptView idx={N-1}`(종합 끝 프롬프트 보기), `SampleNote`, `SummaryTable`, `Rx`, `useToast()`.
+- `src/lib/util.ts`: `avg`, `sum`, `cell`(Markdown `|`→`/`), `answered`, `Level`.
+- **참고 구현: `src/chapters/ch1/`** — 패턴을 그대로 따른다.
+
+## 규칙
+- 클래스 이름·id를 원본과 같게(`tool`, `two`, `panel`, `q`, `addrow lk6`, `gap-row`, `rgm` …). CSS는 `app/globals.css`(원본 그대로)에 이미 있다. 새 CSS가 꼭 필요하면 인라인 style로.
+- 섹션 id는 원본 그대로(`ch2-a` …). `steps` 링크는 `#ch2-a` 형식.
+- 원본 문자열 안의 `<b>`, `<i>`, `<br>` 등은 JSX 요소로. `dangerouslySetInnerHTML` 금지.
+- 다른 장 상태를 읽어야 하면 `useAppState()`로 읽는다(쓰기는 자기 장만).
+- 원본 SVG(예: 3장 네트워크 맵)는 같은 좌표 계산으로 JSX `<svg>`로.
+- 입력용 임시 값(추가 행 입력칸 등)은 `useState`; 저장되는 값만 store에.
+- TypeScript strict 통과. `any`는 최소화(원본 상태가 느슨한 곳만).
+- 다른 장 폴더, `src/components`, `src/lib`, `app/`은 고치지 않는다(필요하면 보고에 적는다).
+
+## 대시보드가 읽는 `scores()` 필드 (원본 homeRender)
+| 장 | 필드 |
+|---|---|
+| ch2 | `chk`(number\|null), `flagsRaw`({s,max}\|null), `done` |
+| ch3 | `st`{n, lead3, leaders, links, pairs, hub, periph}, `f`(number\|null), `done` |
+| ch4 | `g`{n, full}, `done` |
+| ch5 | `gn`, `gm`, `done` |
+| ch6 | `pd`{ans, stage}, `done` |
+| ch7 | `rw`{n, al}, `done` |
+| ch8 | `e`({p}\|null), `done` |
+| ch9 | `log`, `red`, `done` |
+| ch10 | `st`{n}, `stDone`, `done` |
+
+## 확인
+- `npx tsc --noEmit` 통과.
+- 자기 장 화면에서 예시 데이터로 원본과 같은 점수·판정 문구가 나오는지, 입력→판정 갱신이 되는지 코드로 대조.
