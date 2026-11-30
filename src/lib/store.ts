@@ -3,7 +3,7 @@
  * 전역 상태 저장소.
  * 원본 플랫폼과 같은 localStorage 키(sc-platform-v1)와 같은 JSON 모양을 쓴다.
  * 그래서 원본 HTML에서 입력하던 값이 같은 브라우저·같은 주소라면 그대로 이어진다
- * (주소가 다르면 '보고서 > 백업 불러오기'로 옮긴다).
+ * (주소가 다르면 '결과 내보내기·백업 > 백업 불러오기'로 옮긴다).
  */
 import { useSyncExternalStore } from "react";
 import { BLANK, SAMPLES } from "./samples-all";

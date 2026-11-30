@@ -51,9 +51,9 @@ function SideNav() {
           </Link>
         </Fragment>
       ))}
-      <div className="grp">제출</div>
-      <Link href="/report" className={cur === "report" ? "active" : undefined}>
-        <span className="no">▤</span>프롬프트 실행 보고서
+      <div className="grp">내보내기</div>
+      <Link href="/export" className={cur === "export" ? "active" : undefined}>
+        <span className="no">▤</span>결과 내보내기·백업
       </Link>
     </nav>
   );
@@ -88,7 +88,7 @@ export default function Shell({ children }: { children: ReactNode }) {
             </span>
           </div>
           <div className="tools">
-            <button className="btn" type="button" onClick={() => router.push("/report#rp-6")}>
+            <button className="btn" type="button" onClick={() => router.push("/export")}>
               결과 내보내기
             </button>
             {ready && <ResetButton />}

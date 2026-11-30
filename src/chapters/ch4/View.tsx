@@ -7,7 +7,6 @@ import {
   Bars,
   ModHead,
   Panel,
-  PromptView,
   Rx,
   SampleNote,
   Seg,
@@ -526,7 +525,6 @@ export default function Ch4View() {
 
       <Tool id="ch4-r" title="4장 종합: 방향 설정 결과" src="A~D 결과를 한 장으로">
         <Summary />
-        <PromptView idx={3} />
       </Tool>
     </>
   );

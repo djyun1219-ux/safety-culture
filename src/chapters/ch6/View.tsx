@@ -7,7 +7,6 @@ import {
   Bars,
   ModHead,
   Panel,
-  PromptView,
   Rx,
   SampleNote,
   Seg,
@@ -490,7 +489,6 @@ function Summary() {
         정렬시키는 자석이다(p.120).
         <SampleNote sample={st.sample} />
       </p>
-      <PromptView idx={5} />
     </>
   );
 }

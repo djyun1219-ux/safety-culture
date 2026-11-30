@@ -2,7 +2,7 @@
 /** 13장 안전 교육 요구 파악 — 서브노트(번역본 pp.327–343)를 바탕으로 1~10장 형식에 맞춰 새로 만든 모듈 */
 import { useState, type CSSProperties } from "react";
 import { update, useAppState } from "@/lib/store";
-import { Bar, Bars, ModHead, Panel, PromptView, Rx, SampleNote, Seg, SummaryTable, Tool, Two, Verdict, useToast } from "@/components/ui";
+import { Bar, Bars, ModHead, Panel, Rx, SampleNote, Seg, SummaryTable, Tool, Two, Verdict, useToast } from "@/components/ui";
 import {
   ADULT6,
   E7,
@@ -891,7 +891,6 @@ function Summary() {
         &apos;무엇을 알아야 하는가&apos;를 만들고 13장은 실제 수행과 비교해 교육할 격차를 뽑는다.
         <SampleNote sample={st.sample} />
       </p>
-      <PromptView idx={11} />
     </>
   );
 }

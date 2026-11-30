@@ -28,7 +28,7 @@
 
 ## 사용할 공통 부품
 - `src/lib/store.ts`: `useAppState()`로 전체 상태 읽기, `update("chN", d => { … })`로 쓰기(저장·리렌더 자동, 그 장의 `sample`을 false로 — 원본 `clearSampleN()`과 같음). 원본이 clearSample을 부르지 않던 화면 전환용 변경(탭 선택 등)은 `update("chN", fn, { keepSample: true })`.
-- `src/components/ui.tsx`: `Seg`(원본 `seg()`; `cls="tri"` 지원), `Bar`/`Bars`(원본 `bar()`), `Verdict`(원본 `verdict()`), `Panel`, `Tool`(`.tool` 카드, id·title·src·lead), `Two`, `ModHead`(pg·title·steps), `PromptView idx={N-1}`(종합 끝 프롬프트 보기), `SampleNote`, `SummaryTable`, `Rx`, `useToast()`.
+- `src/components/ui.tsx`: `Seg`(원본 `seg()`; `cls="tri"` 지원), `Bar`/`Bars`(원본 `bar()`), `Verdict`(원본 `verdict()`), `Panel`, `Tool`(`.tool` 카드, id·title·src·lead), `Two`, `ModHead`(pg·title·steps), `SampleNote`, `SummaryTable`, `Rx`, `useToast()`.
 - `src/lib/util.ts`: `avg`, `sum`, `cell`(Markdown `|`→`/`), `answered`, `Level`.
 - **참고 구현: `src/chapters/ch1/`** — 패턴을 그대로 따른다.
 
@@ -89,5 +89,5 @@
   - `export const SOURCE: string` — 내보내기 근거 줄 조각, 예: `"11장 — 그림 11.1, 부록 11.2·11.4·11.6·11.7·11.8"`.
   - `md()`는 `""`, `"## 11장 …"`으로 시작.
   - `get()`은 빠진 필드를 BLANK로 채워 예전 저장값도 열리게 한다.
-- `View.tsx` — `ModHead`(pg: `"CHAPTER 11 · <번역본 장 제목> · 번역본 pp.…"`), 도구마다 `Tool`(title·src·lead), 결과는 `Panel` + `Verdict` + `Bars`, 종합은 `SummaryTable` + `Rx` + `SampleNote` + `<PromptView idx={11} />`(11~16장 제작 기록).
+- `View.tsx` — `ModHead`(pg: `"CHAPTER 11 · <번역본 장 제목> · 번역본 pp.…"`), 도구마다 `Tool`(title·src·lead), 결과는 `Panel` + `Verdict` + `Bars`, 종합은 `SummaryTable` + `Rx` + `SampleNote`.
 - `index.ts` — 그대로 둔다.

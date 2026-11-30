@@ -8,7 +8,6 @@ import {
   ModHead,
   NavLink,
   Panel,
-  PromptView,
   Rx,
   SampleNote,
   Seg,
@@ -1120,7 +1119,6 @@ function Summary() {
         토대다(pp.290–310). 원서 기준을 쓴 곳은 E의 매트릭스·위험 우선순위와 F의 &apos;아니요 → 재검토&apos; 규칙이고, 나머지 구간은 플랫폼 해석입니다.
         <SampleNote sample={st.sample} />
       </p>
-      <PromptView idx={11} />
     </>
   );
 }

@@ -8,7 +8,6 @@ import {
   ModHead,
   NavLink,
   Panel,
-  PromptView,
   Rx,
   SampleNote,
   Seg,
@@ -934,7 +933,6 @@ function Summary() {
         필요하다. 판정 구간은 모두 플랫폼 해석이고, 원서 기준은 항목별 횟수·24시간 시한·최대 선택 수·품질 7항목입니다.
         <SampleNote sample={st.sample} />
       </p>
-      <PromptView idx={11} />
     </>
   );
 }

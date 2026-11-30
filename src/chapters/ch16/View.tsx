@@ -7,7 +7,6 @@ import {
   Bars,
   ModHead,
   Panel,
-  PromptView,
   Rx,
   SampleNote,
   Seg,
@@ -855,7 +854,6 @@ function Summary() {
         그저 의견을 가진 평범한 사람일 뿐이다&quot;(p.389).
         <SampleNote sample={st.sample} />
       </p>
-      <PromptView idx={11} />
     </>
   );
 }

@@ -5,7 +5,6 @@
  */
 import Link from "next/link";
 import { createContext, useCallback, useContext, useRef, useState, type ReactNode } from "react";
-import { LOGS } from "@/data/report";
 
 /* ───────── 판정 색 ───────── */
 export type Level = "good" | "mid" | "bad" | "";
@@ -140,18 +139,6 @@ export function ModHead({
         </div>
       )}
     </div>
-  );
-}
-
-/** 각 장 종합 끝의 '이 모듈을 만든 프롬프트 보기'. idx = 장 번호 - 1 */
-export function PromptView({ idx }: { idx: number }) {
-  const log = LOGS[idx];
-  if (!log) return null;
-  return (
-    <details style={{ marginTop: 12 }}>
-      <summary className="small muted">이 모듈을 만든 프롬프트 보기</summary>
-      <pre className="prompt">{log.prompt}</pre>
-    </details>
   );
 }
 

@@ -7,7 +7,6 @@ import {
   Bars,
   ModHead,
   Panel,
-  PromptView,
   Rx,
   SampleNote,
   Seg,
@@ -604,7 +603,6 @@ function Summary() {
         삼위일체는 분리될 수 없다.
         <SampleNote sample={st.sample} />
       </p>
-      <PromptView idx={6} />
     </>
   );
 }

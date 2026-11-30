@@ -7,7 +7,6 @@ import {
   Bars,
   ModHead,
   Panel,
-  PromptView,
   Rx,
   SampleNote,
   Seg,
@@ -663,7 +662,6 @@ function Summary() {
         손실 확률이 점차 커져 통제 불능이 된다. 도구를 쓰려면 경영진의 관리자 역할 인식이 바뀌어야 한다.
         <SampleNote sample={st.sample} />
       </p>
-      <PromptView idx={8} />
     </>
   );
 }

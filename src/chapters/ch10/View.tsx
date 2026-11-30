@@ -7,7 +7,6 @@ import {
   Bars,
   ModHead,
   Panel,
-  PromptView,
   Rx,
   SampleNote,
   Seg,
@@ -516,7 +515,6 @@ function Summary() {
         없는 개인에게 맡겨서는 안 된다(p.211).
         <SampleNote sample={st.sample} />
       </p>
-      <PromptView idx={9} />
     </>
   );
 }

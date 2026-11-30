@@ -7,7 +7,6 @@ import {
   Bars,
   ModHead,
   Panel,
-  PromptView,
   Rx,
   SampleNote,
   Seg,
@@ -748,7 +747,6 @@ function Summary() {
         미확인: 원문 p.386(번역본 p.387)의 &apos;부록 6.2&apos;는 16장 부록 16.2의 오타로 보이며, 번역본도 &apos;부록 6.2&apos;로
         적었습니다.
       </p>
-      <PromptView idx={11} />
     </>
   );
 }

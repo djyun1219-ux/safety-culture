@@ -2,7 +2,7 @@
 /** 14장 안전관리시스템 평가 — 서브노트(번역본 pp.345–374)를 바탕으로 1~10장 형식에 맞춰 새로 만든 모듈 */
 import { useState, type CSSProperties } from "react";
 import { update, useAppState } from "@/lib/store";
-import { Bar, Bars, ModHead, Panel, PromptView, Rx, SampleNote, Seg, SummaryTable, Tool, Two, Verdict, useToast } from "@/components/ui";
+import { Bar, Bars, ModHead, Panel, Rx, SampleNote, Seg, SummaryTable, Tool, Two, Verdict, useToast } from "@/components/ui";
 import { AREAS, ATTR, CUE_RULES, CYC14, NEWELL5, OBS5, P141, PLAN3, RATING, RCOLS, RGROUPS, SHARE4, SHARP, SIX_SIGMA, SPEAR5 } from "./data";
 import {
   A_N,
@@ -852,7 +852,6 @@ function Summary() {
         Check, 13장 교육 모듈(부록 14.1 &apos;교육 및 훈련&apos;)과 이어진다.
         <SampleNote sample={st.sample} />
       </p>
-      <PromptView idx={11} />
     </>
   );
 }

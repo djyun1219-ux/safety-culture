@@ -1,7 +1,7 @@
 "use client";
 /** 5장 SMS 구조 진단 — 원본 view-ch5 섹션과 sa5Render~ch5Summary를 React로 옮김 */
 import { update, useAppState } from "@/lib/store";
-import { Bar, Bars, ModHead, Panel, PromptView, Rx, SampleNote, Seg, SummaryTable, Tool, Two, Verdict } from "@/components/ui";
+import { Bar, Bars, ModHead, Panel, Rx, SampleNote, Seg, SummaryTable, Tool, Two, Verdict } from "@/components/ui";
 import { CYC5, GAP5, IMP5, PTD5, SA5, T51, TRI3 } from "./data";
 import { cyc5Pos, get, pct3, scores, type Ch5State } from "./logic";
 
@@ -432,7 +432,6 @@ function Summary() {
         포함하며, 여러 SMS에 공통된 형식은 Deming의 Plan-Do-Check-Act다(6장으로 이어짐).
         <SampleNote sample={st.sample} />
       </p>
-      <PromptView idx={4} />
     </>
   );
 }

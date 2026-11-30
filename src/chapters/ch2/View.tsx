@@ -7,7 +7,6 @@ import {
   Bars,
   ModHead,
   Panel,
-  PromptView,
   Rx,
   SampleNote,
   Seg,
@@ -632,7 +631,6 @@ export default function Ch2View() {
 
       <Tool id="ch2-r" title="2장 종합: 문화 격차 진단 결과" src="A~G 결과를 한 장으로">
         <Summary />
-        <PromptView idx={1} />
       </Tool>
     </>
   );

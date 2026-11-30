@@ -7,7 +7,6 @@ import {
   Bars,
   ModHead,
   Panel,
-  PromptView,
   Rx,
   SampleNote,
   Seg,
@@ -869,7 +868,6 @@ export default function Ch3View() {
 
       <Tool id="ch3-r" title="3장 종합: 네트워크 진단 결과" src="A~E 결과를 한 장으로">
         <Summary />
-        <PromptView idx={2} />
       </Tool>
     </>
   );

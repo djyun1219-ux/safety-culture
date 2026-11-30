@@ -30,15 +30,14 @@ app/
   layout.tsx          상단 바 + 장 목록(Shell)
   page.tsx            대시보드
   [ch]/page.tsx       /ch1 … /ch16 (정적 생성)
-  report/page.tsx     프롬프트 실행 보고서 · 내보내기 · 백업
+  export/page.tsx     결과 내보내기(Markdown) · 인쇄 · 백업(JSON)
   globals.css         원본 스타일(굿네이버스 색상 토큰)
 src/
   chapters/chN/       data.ts(원문 문항) · logic.ts(점수·판정·Markdown) · View.tsx(화면)
   chapters/registry.ts 장 목록
-  components/         Shell, Dashboard, Report, ui(공통 위젯)
+  components/         Shell, Dashboard, ExportPage, ui(공통 위젯)
   lib/store.ts        상태 저장소(localStorage)
   lib/samples.ts      예시 데이터·빈 상태(원본에서 자동 추출)
-  data/report.ts      공통 지침·장별 프롬프트 기록
 ```
 
 장을 고치거나 추가할 때의 규칙은 [CONVENTIONS.md](CONVENTIONS.md)에 있습니다.

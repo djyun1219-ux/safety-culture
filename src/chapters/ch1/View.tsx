@@ -8,7 +8,6 @@ import {
   Bars,
   ModHead,
   Panel,
-  PromptView,
   Rx,
   SampleNote,
   Seg,
@@ -429,7 +428,6 @@ function Summary() {
         이 결과는 2장(문화)·3장(네트워크) 진단의 출발점으로 대시보드에 올라갑니다.
         <SampleNote sample={get(S).sample} />
       </p>
-      <PromptView idx={0} />
     </>
   );
 }

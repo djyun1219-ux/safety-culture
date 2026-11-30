@@ -7,7 +7,6 @@ import {
   Bars,
   ModHead,
   Panel,
-  PromptView,
   Rx,
   SampleNote,
   Seg,
@@ -592,7 +591,6 @@ function Summary() {
         인재 확보·규칙·소통·동기·보상.
         <SampleNote sample={st.sample} />
       </p>
-      <PromptView idx={7} />
     </>
   );
 }
