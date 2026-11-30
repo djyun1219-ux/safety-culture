@@ -24,12 +24,21 @@ import {
   full3,
   get,
   lv,
+  norm,
   scores,
   type Ch14State,
   type V,
 } from "./logic";
 
-const up = (fn: (d: Ch14State) => void, keepSample?: boolean) => update("ch14", fn, keepSample ? { keepSample: true } : undefined);
+const up = (fn: (d: Ch14State) => void, keepSample?: boolean) =>
+  update(
+    "ch14",
+    (d) => {
+      norm(d);
+      fn(d);
+    },
+    keepSample ? { keepSample: true } : undefined,
+  );
 type ArrKey = "b" | "team" | "pre" | "open" | "av" | "intv" | "cyc" | "share" | "nw";
 const setAt = (k: ArrKey, i: number, v: V) =>
   up((d) => {
@@ -609,7 +618,7 @@ function Report() {
         </Panel>
       </Two>
       <h4 style={{ marginTop: 14 }}>실행계획 — {PLAN3.join(" · ")} (p.355, 목표는 4장 SMART)</h4>
-      <div className="addrow" style={{ gridTemplateColumns: "minmax(0,1.4fr) minmax(0,1fr) minmax(0,1.4fr) minmax(0,0.8fr) 120px 150px auto" }}>
+      <div className="addrow custom" style={{ "--cols": "minmax(0,1.4fr) minmax(0,1fr) minmax(0,1.4fr) minmax(0,0.8fr) 120px 150px auto" } as React.CSSProperties}>
         {inp("gap", "평가에서 확인된 격차")}
         {inp("ev", "근거 단서 (관찰·면담·문서)")}
         {inp("act", PLAN3[0])}

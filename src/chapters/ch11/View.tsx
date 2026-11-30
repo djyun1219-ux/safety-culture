@@ -344,7 +344,7 @@ function Journal() {
   ];
   return (
     <>
-      <div className="addrow" style={{ gridTemplateColumns: "repeat(4,minmax(0,1fr))" }} aria-label={DAILY11_HEAD}>
+      <div className="addrow custom" style={{ "--cols": "repeat(4,minmax(0,1fr))" } as React.CSSProperties} aria-label={DAILY11_HEAD}>
         {heads.map(([k, l]) => (
           <input key={k} placeholder={l} aria-label={l} value={st.hd[k]} onChange={(e) => up((d) => void (d.hd[k] = e.target.value))} />
         ))}
@@ -779,7 +779,7 @@ function Kpi3Row({ gi, i, x, r }: { gi: number; i: number; x: string; r: Kpi3 | 
         <Seg name={x} opts={KSEG} value={r?.k ?? 0} onChange={(v) => set((o) => void (o.k = +v))} />
       </div>
       {r && r.k ? (
-        <div className="addrow" style={{ gridTemplateColumns: "90px 90px minmax(0,1fr)", margin: "4px 0 0" }}>
+        <div className="addrow custom" style={{ "--cols": "90px 90px minmax(0,1fr)", margin: "4px 0 0" } as React.CSSProperties}>
           <input placeholder="#" aria-label={x + " #"} value={r.n} onChange={(e) => set((o) => void (o.n = e.target.value))} />
           <input placeholder="%" aria-label={x + " %"} value={r.p} onChange={(e) => set((o) => void (o.p = e.target.value))} />
           <input placeholder="메모" aria-label={x + " 메모"} value={r.m} onChange={(e) => set((o) => void (o.m = e.target.value))} />
@@ -889,7 +889,7 @@ function Summary() {
   const items: [string, string, string][] = [
     ["A ABSS 6요소 운영", c.elN ? c.run + "/6" : "—", c.elN ? (c.run >= 5 ? "운영" : c.run >= 3 ? "일부" : "비정기") : ""],
     ["B 부록 11.2 책임 이행", c.duty ? Math.round(c.duty.p) + "% (" + c.duty.g + "/" + c.duty.n + ")" : "—", c.duty ? (c.duty.p >= 75 ? "정착" : c.duty.p >= 50 ? "일부" : "미흡") : ""],
-    ["C 리더십 활동 일지", c.fill == null ? "—" : Math.round(c.fill) + "% · 주간 " + c.wk + "/10", c.fill == null ? "" : c.fill >= 70 ? "매일" : c.fill >= 40 ? "일부" : "드묾"],
+    ["C 리더십 활동 일지", c.fill == null && !c.wk ? "—" : (c.fill == null ? "—" : Math.round(c.fill) + "%") + " · 주간 " + c.wk + "/10", c.fill == null ? (c.wk ? "주간 질문만" : "") : c.fill >= 70 ? "매일" : c.fill >= 40 ? "일부" : "드묾"],
     [
       "D 기계/장비별 점검",
       c.eq.n ? "평가 3: " + c.eq.r3 + " · 평가 2: " + c.eq.r2 : c.eqLog ? "기록 " + c.eqLog + "건" : "—",

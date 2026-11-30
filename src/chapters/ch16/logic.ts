@@ -36,7 +36,11 @@ const clone = <T,>(v: T): T => JSON.parse(JSON.stringify(v));
 export const get = (S: AppState): Ch16State => {
   const s = (S.ch16 || {}) as Partial<Ch16State>;
   const b = clone(BLANK) as unknown as Ch16State;
-  return { ...b, ...s, ex: { ...b.ex, ...(s.ex || {}) } } as Ch16State;
+  const out = b as unknown as Record<string, unknown>;
+  for (const [k, v] of Object.entries(s)) if (v != null && k !== "ex") out[k] = v;
+  const ex = b.ex as unknown as Record<string, unknown>;
+  for (const [k, v] of Object.entries(s.ex || {})) if (v != null) ex[k] = v;
+  return out as unknown as Ch16State;
 };
 
 /** store 초안(draft)에 빠진 필드를 BLANK로 채운다 (쓰기 전에 호출) */

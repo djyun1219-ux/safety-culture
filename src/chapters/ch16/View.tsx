@@ -209,7 +209,7 @@ function Shares() {
           </tbody>
         </table>
       </div>
-      <div className="addrow" style={{ gridTemplateColumns: "140px minmax(0,2fr) minmax(0,1fr) minmax(0,1fr)" }}>
+      <div className="addrow custom" style={{ "--cols": "140px minmax(0,2fr) minmax(0,1fr) minmax(0,1fr)" } as React.CSSProperties}>
         <input type="date" aria-label="공유일" value={f.d} onChange={(e) => setF({ ...f, d: e.target.value })} />
         <input placeholder="자료 제목" aria-label="자료 제목" value={f.t} onChange={(e) => setF({ ...f, t: e.target.value })} />
         <select aria-label="대상" value={f.to} onChange={(e) => setF({ ...f, to: e.target.value })}>
@@ -225,7 +225,7 @@ function Shares() {
           ))}
         </select>
       </div>
-      <div className="addrow" style={{ gridTemplateColumns: "minmax(0,1fr) minmax(0,1fr) minmax(0,1fr) auto", marginTop: -2 }}>
+      <div className="addrow custom" style={{ "--cols": "minmax(0,1fr) minmax(0,1fr) minmax(0,1fr) auto", marginTop: -2 } as React.CSSProperties}>
         <select aria-label="채널" value={f.ch} onChange={(e) => setF({ ...f, ch: e.target.value })}>
           <option value="공식">공식 채널</option>
           <option value="개인">개인 채널</option>
@@ -485,7 +485,7 @@ function Ipo() {
         </div>
         <div>
           <h4>입력 채널 등록부</h4>
-          <div className="addrow" style={{ gridTemplateColumns: "minmax(0,1fr) minmax(0,1fr)" }}>
+          <div className="addrow custom" style={{ "--cols": "minmax(0,1fr) minmax(0,1fr)" } as React.CSSProperties}>
             <input placeholder="출처 이름" aria-label="출처 이름" value={f.n} onChange={(e) => setF({ ...f, n: e.target.value })} />
             <select aria-label="종류" value={f.k} onChange={(e) => setF({ ...f, k: e.target.value })}>
               {KINDS.map((x) => (
@@ -600,6 +600,8 @@ function Expertise() {
   const e = st.ex;
   const s = exStats(st);
   const setEx = (fn: (x: Ch16State["ex"]) => void) => up((d) => fn(d.ex));
+  // 입력 중인 문자열은 따로 들고 있어야 지우거나 "2.5"처럼 소수를 칠 수 있다. 유효한 값만 저장한다.
+  const [raw, setRaw] = useState<Partial<Record<"hpw" | "wpy" | "yrs", string>>>({});
   const num = (label: string, val: number, key: "hpw" | "wpy" | "yrs") => (
     <label className="small" style={{ display: "block", marginBottom: 6 }}>
       {label}
@@ -608,11 +610,14 @@ function Expertise() {
         min={0}
         step={key === "yrs" ? 0.5 : 1}
         style={fieldStyle}
-        value={val}
+        value={raw[key] ?? String(val)}
         onChange={(ev) => {
-          const v = +ev.target.value;
-          setEx((x) => void (x[key] = v >= 0 ? v : 0));
+          const t = ev.target.value;
+          setRaw((r) => ({ ...r, [key]: t }));
+          const v = parseFloat(t);
+          if (Number.isFinite(v) && v >= 0) setEx((x) => void (x[key] = v));
         }}
+        onBlur={() => setRaw((r) => ({ ...r, [key]: undefined }))}
       />
     </label>
   );
@@ -680,6 +685,10 @@ function Expertise() {
       </div>
       <Panel>
         <h4>전문성 판정</h4>
+        {!s.answered ? (
+          <p className="note">정의 항목에 답하거나 근무 시간을 넣으면 판정이 나타납니다.</p>
+        ) : (
+        <>
         <Verdict level={s.defs === 3 ? "good" : s.defs >= 1 ? "mid" : "bad"}>
           OSHA 정의 충족 {s.defs}/3 · 유능한 자 {s.comp ? "충족" : "미충족"}
         </Verdict>
@@ -714,6 +723,8 @@ function Expertise() {
           1만 시간 진척을 판정처럼 보여 주는 것은 참고값(플랫폼 해석)입니다. OSHA 정의와 CSP 요건은 미국 제도(원문 2018년
           서술)이며, 국내 안전관리자·관리감독자 제도와의 대응은 원서 근거가 없어 참고 비교로만 씁니다.
         </p>
+        </>
+        )}
       </Panel>
     </Two>
   );

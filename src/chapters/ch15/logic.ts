@@ -27,7 +27,9 @@ const clone = <T,>(v: T): T => JSON.parse(JSON.stringify(v));
 export const get = (S: AppState): Ch15State => {
   const s = (S.ch15 || {}) as Partial<Ch15State>;
   const b = clone(BLANK) as unknown as Ch15State;
-  return { ...b, ...s } as Ch15State;
+  const out = b as unknown as Record<string, unknown>;
+  for (const [k, v] of Object.entries(s)) if (v != null) out[k] = v;
+  return out as unknown as Ch15State;
 };
 
 /** store 초안(draft)에 빠진 필드를 BLANK로 채운다 (예전 저장값 대비, 쓰기 전에 호출) */

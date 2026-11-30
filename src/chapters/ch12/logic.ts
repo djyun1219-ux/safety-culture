@@ -203,6 +203,7 @@ export function scores(S: AppState) {
     fuNo: f.fuNo,
     fuN: f.fu.n,
     need: f.need.length,
+    bodyN: f.bodyN,
     done,
   };
 }
@@ -231,7 +232,7 @@ export function md(S: AppState): string[] {
   const st = get(S);
   const c = scores(S);
   const L: string[] = ["", "## 12장 직무재해분석(JHA)", "", "| 도구 | 결과 |", "|---|---|"];
-  L.push("| A 우선순위 작업 JHA 작성 | " + (c.cov == null ? "—" : c.priJha + "/" + c.pri + " (" + Math.round(c.cov) + "%)") + " |");
+  L.push("| A 우선순위 작업 JHA 작성 | " + (c.cov == null ? (c.tasks ? "작업 " + c.tasks + "개 · 우선순위 작업 없음" : "—") : c.priJha + "/" + c.pri + " (" + Math.round(c.cov) + "%)") + " |");
   taskSorted(st.tasks).forEach(({ t }) =>
     L.push("| · " + cell(t.n) + " | 9장 등급 " + (t.rg ?? "—") + " · 표 12.9 기준 " + t.c.length + "개 · JHA " + yn(t.jha) + " |"),
   );
@@ -266,6 +267,6 @@ export function md(S: AppState): string[] {
         " |",
     ),
   );
-  L.push("| F PPE 평가 6단계 | " + (c.pst || c.fuN ? c.pst + "/6 완료 · 후속 조치 '아니요' " + c.fuNo + " · PPE 필요 부위 " + c.need : "—") + " |");
+  L.push("| F PPE 평가 6단계 | " + (c.pst || c.fuN || c.bodyN ? c.pst + "/6 완료 · 후속 조치 '아니요' " + c.fuNo + " · PPE 필요 부위 " + c.need : "—") + " |");
   return L;
 }

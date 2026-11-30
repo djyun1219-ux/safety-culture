@@ -43,6 +43,15 @@ export type Ch13State = {
   sample?: boolean;
 };
 
+/** store 초안(draft)에 빠진 필드를 BLANK로 채운다 (예전 저장값 대비, 쓰기 전에 호출) */
+export function norm(d: Partial<Ch13State>): Ch13State {
+  const b = BLANK as unknown as Ch13State;
+  for (const k of Object.keys(b) as (keyof Ch13State)[]) {
+    if (d[k] == null) (d as Record<string, unknown>)[k] = JSON.parse(JSON.stringify(b[k]));
+  }
+  return d as Ch13State;
+}
+
 /** 빠진 필드는 BLANK로 채워 예전 저장값도 열리게 한다 */
 export const get = (S: AppState): Ch13State => {
   const o = (S.ch13 || {}) as Partial<Ch13State>;
@@ -229,7 +238,7 @@ export function md(S: AppState): string[] {
       "| · " + cell(r.g) + (r.ty ? " (" + ptLabel(r.ty) + ")" : "") + " | " + rxLabel(k) + (acts.length ? " — " + acts.join(", ") : "") + " |",
     );
   });
-  L.push("| B 요구 평가 질문지 (표 13.4) | " + c.b.txt + "/" + Q134.length + " 서술 |");
+  L.push("| B 요구 평가 질문지 (표 13.4) | " + (c.b.txt || c.b.z ? c.b.txt + "/" + Q134.length + " 서술" : "—") + " |");
   L.push("| B Z10 교육·역량 요건 (표 13.1) | " + (c.b.z ? c.b.z.y + "/" + c.b.z.n : "—") + " |");
   L.push("| C 교육 개발 7요소 (표 13.2) | " + (c.c.e ? c.c.e.y + "/" + c.c.e.n : "—") + " |");
   L.push("| C 교육 과정 15단계 (표 13.3) | " + (c.c.s ? c.c.s.y + "/" + c.c.s.n : "—") + " |");

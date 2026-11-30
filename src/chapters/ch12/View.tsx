@@ -177,7 +177,7 @@ function Priority() {
           ))}
         </div>
         <p className="small muted">작업 목록 작성 순서 (노트 해석 도식, pp.291–292)</p>
-        <div className="addrow" style={{ gridTemplateColumns: "minmax(0,1fr) 150px auto" }}>
+        <div className="addrow custom" style={{ "--cols": "minmax(0,1fr) 150px auto" } as React.CSSProperties}>
           <input placeholder="작업 (예: 무대 트러스 설치)" aria-label="작업명" value={name} onChange={(e) => setName(e.target.value)} onKeyDown={(e) => e.key === "Enter" && add(name, rg ? +rg : null)} />
           <select aria-label="9장 위험 등급" value={rg} onChange={(e) => setRg(e.target.value)}>
             <option value="">9장 등급 —</option>
@@ -436,17 +436,17 @@ function Worksheet() {
                 <Bar label="부록 12.2 주석 반영" pct={(b.notes.g / 8) * 100} warn={b.notes.n > 0 && b.notes.g < 6} txt={b.notes.g + "/8"} />
               </Bars>
               <ul className="small">
-                {b.hi.map((r) => (
-                  <li key={r.t}>
+                {b.hi.map((r, i) => (
+                  <li key={i}>
                     <span className="code rc3">H</span>
                     {r.t}
                   </li>
                 ))}
-                {b.noPc.map((r) => (
-                  <li key={"pc" + r.t}>예방 조치 없음: {r.t}</li>
+                {b.noPc.map((r, i) => (
+                  <li key={"pc" + i}>예방 조치 없음: {r.t}</li>
                 ))}
-                {b.noPpe.map((r) => (
-                  <li key={"ppe" + r.t}>과제별 PPE 없음: {r.t}</li>
+                {b.noPpe.map((r, i) => (
+                  <li key={"ppe" + i}>과제별 PPE 없음: {r.t}</li>
                 ))}
                 {!b.signed && <li>기타 검토자(직원 포함) 서명이 없습니다 — 직원 서명으로 재해요인 합의를 확인한다(부록 12.2 주석 3).</li>}
                 {b.up > 0 && <li>RR이 RA보다 높은 단계 {b.up}개 — 등급을 다시 확인하세요.</li>}
@@ -758,7 +758,7 @@ function PpeMatrix() {
     <>
       <Two>
         <div>
-          <div className="addrow" style={{ gridTemplateColumns: "repeat(2,minmax(0,1fr))" }}>
+          <div className="addrow custom" style={{ "--cols": "repeat(2,minmax(0,1fr))" } as React.CSSProperties}>
             {hd.map(([k, l]) => (
               <input key={k} placeholder={l} aria-label={l} value={st.ppeHd[k]} onChange={(ev) => up((d) => void (d.ppeHd[k] = ev.target.value))} />
             ))}
@@ -1082,7 +1082,7 @@ function Summary() {
       c.prec ? (c.prec >= 8 ? "오류 쉬움" : c.prec >= 4 ? "겹침" : "적음") : "",
     ],
     ["E PPE 위험 코드", c.ppeN ? "1: " + c.codes[1] + " · 2: " + c.codes[2] + " · 3: " + c.codes[3] : "—", c.ppeN ? (c.codes[1] ? "즉시 중단" : c.codes[2] ? "빨리 통제" : "낮음") : ""],
-    ["F PPE 평가·준수", c.pst || c.fuN ? c.pst + "/6 완료 · '아니요' " + c.fuNo : "—", c.pst || c.fuN ? (c.fuNo ? "재검토" : c.pst < 6 ? "진행 중" : "완료") : ""],
+    ["F PPE 평가·준수", c.pst || c.fuN || c.bodyN ? c.pst + "/6 완료 · '아니요' " + c.fuNo + (c.bodyN ? " · 노출 부위 " + c.bodyN : "") : "—", c.pst || c.fuN || c.bodyN ? (c.fuNo ? "재검토" : c.pst < 6 ? "진행 중" : "완료") : ""],
   ];
   const rx: string[] = [];
   const todo = taskSorted(st.tasks).filter(({ t }) => isPri(t) && t.jha !== 1);

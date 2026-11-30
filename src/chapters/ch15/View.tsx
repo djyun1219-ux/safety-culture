@@ -217,7 +217,7 @@ function Ledger() {
           ))}
         </ul>
       </details>
-      <div className="addrow" style={{ gridTemplateColumns: "minmax(0,2fr) minmax(0,1fr) 150px auto" }}>
+      <div className="addrow custom" style={{ "--cols": "minmax(0,2fr) minmax(0,1fr) 150px auto" } as React.CSSProperties}>
         <input
           placeholder="문서명 (예: 신규 직원 오리엔테이션 자료)"
           aria-label="문서명"
@@ -550,7 +550,7 @@ function Requests() {
   const missing = CYCLE.filter((_, i) => st.cyc[i] === 0);
   return (
     <>
-      <div className="addrow" style={{ gridTemplateColumns: "140px minmax(0,1fr) minmax(0,2fr) 90px" }}>
+      <div className="addrow custom" style={{ "--cols": "140px minmax(0,1fr) minmax(0,2fr) 90px" } as React.CSSProperties}>
         <input type="date" aria-label="요청일" value={f.d} onChange={(e) => setF({ ...f, d: e.target.value })} />
         <input placeholder="요청자 (부서·직위)" aria-label="요청자" value={f.who} onChange={(e) => setF({ ...f, who: e.target.value })} />
         <input placeholder="요청 내용" aria-label="요청 내용" value={f.t} onChange={(e) => setF({ ...f, t: e.target.value })} />
@@ -559,7 +559,7 @@ function Requests() {
           <option value="종이">종이</option>
         </select>
       </div>
-      <div className="addrow" style={{ gridTemplateColumns: "minmax(0,1fr) 140px minmax(0,1fr) auto", marginTop: -2 }}>
+      <div className="addrow custom" style={{ "--cols": "minmax(0,1fr) 140px minmax(0,1fr) auto", marginTop: -2 } as React.CSSProperties}>
         <select aria-label="A 7차원 검증" value={f.ver} onChange={(e) => setF({ ...f, ver: e.target.value })}>
           <option value="1">A 7차원 검증 후 전달</option>
           <option value="0">검증 없이 전달</option>

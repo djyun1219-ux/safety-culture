@@ -45,6 +45,15 @@ export type Ch14State = {
   sample?: boolean;
 };
 
+/** store 초안(draft)에 빠진 필드를 BLANK로 채운다 (예전 저장값 대비, 쓰기 전에 호출) */
+export function norm(d: Partial<Ch14State>): Ch14State {
+  const b = BLANK as Ch14State;
+  for (const k of Object.keys(b) as (keyof Ch14State)[]) {
+    if (d[k] == null) (d as Record<string, unknown>)[k] = JSON.parse(JSON.stringify(b[k]));
+  }
+  return d as Ch14State;
+}
+
 /** 빠진 필드는 BLANK로 채워 예전 저장값도 열리게 한다 */
 export const get = (S: AppState): Ch14State => {
   const o = (S.ch14 || {}) as Partial<Ch14State>;
@@ -140,7 +149,7 @@ export function bGroups(st: Ch14State) {
 export function bStats(st: Ch14State) {
   const all = yn(st.b, B_N);
   const gs = bGroups(st);
-  const weak = gs.filter((g) => g.r).sort((x, y) => x.r!.p - y.r!.p).slice(0, 3);
+  const weak = gs.filter((g) => g.r && g.r.p < 75).sort((x, y) => x.r!.p - y.r!.p).slice(0, 3);
   return { all, gs, weak };
 }
 

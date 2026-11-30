@@ -25,24 +25,13 @@ import {
   TW3,
   Z10,
 } from "./data";
-import {
-  get,
-  gapStats,
-  lv,
-  minStats,
-  ntActs,
-  q4Score,
-  rxLabel,
-  rxOf,
-  s15Groups,
-  scores,
-  yn,
-  type Ch13State,
-  type Gap,
-  type V,
-} from "./logic";
+import { gapStats, get, lv, minStats, norm, ntActs, q4Score, rxLabel, rxOf, s15Groups, scores, yn, type Ch13State, type Gap, type V } from "./logic";
 
-const up = (fn: (d: Ch13State) => void) => update("ch13", fn);
+const up = (fn: (d: Ch13State) => void) =>
+  update("ch13", (d) => {
+    norm(d);
+    fn(d);
+  });
 type ArrKey = "z10" | "e7" | "s15" | "t137" | "ad6" | "q4" | "min";
 const setAt = (k: ArrKey, i: number, v: V) =>
   up((d) => {
@@ -172,7 +161,7 @@ function GapTool() {
   const trn = s.by.f + s.by.p + s.by.fb;
   return (
     <>
-      <div className="addrow" style={{ gridTemplateColumns: "minmax(0,1fr) minmax(0,1fr) auto" }}>
+      <div className="addrow custom" style={{ "--cols": "minmax(0,1fr) minmax(0,1fr) auto" } as React.CSSProperties}>
         <input
           placeholder={OPM5[0] + " (예: 고소작업 시 안전대 체결)"}
           aria-label={OPM5[0]}
@@ -347,7 +336,7 @@ function NeedsQ() {
           <p className="note">질문에 답하고 Z10 요건을 점검하세요.</p>
         ) : (
           <>
-            <Verdict level={lv(((c.txt / Q134.length) * 100 + (z ? z.p : 0)) / 2)}>
+            <Verdict level={lv(z ? ((c.txt / Q134.length) * 100 + z.p) / 2 : (c.txt / Q134.length) * 100)}>
               {"서술 " + c.txt + "/" + Q134.length + " · Z10 요건 " + (z ? z.y + "/" + z.n : "—")}
             </Verdict>
             <Bars>
@@ -727,7 +716,7 @@ function ThreeWay() {
           <li key={x}>{x}</li>
         ))}
       </ol>
-      <div className="addrow" style={{ gridTemplateColumns: "minmax(0,2fr) minmax(0,1fr) minmax(0,1fr) auto" }}>
+      <div className="addrow custom" style={{ "--cols": "minmax(0,2fr) minmax(0,1fr) minmax(0,1fr) auto" } as React.CSSProperties}>
         <input placeholder="핵심 안전 메시지 (예: 분전반 B-2 차단 후 작업)" aria-label="메시지" value={m} onChange={(e) => setM(e.target.value)} />
         <input placeholder="발신자" aria-label="발신자" value={f} onChange={(e) => setF(e.target.value)} />
         <input placeholder="수신자" aria-label="수신자" value={t} onChange={(e) => setT(e.target.value)} onKeyDown={(e) => e.key === "Enter" && add()} />
@@ -847,8 +836,8 @@ function Summary() {
     ],
     [
       "B 요구 평가 질문지·Z10",
-      c.b.txt + "/" + Q134.length + " · Z10 " + (c.b.z ? c.b.z.y + "/" + c.b.z.n : "—"),
-      c.b.leadBlank ? "리더십 문항 공백 " + c.b.leadBlank : c.b.txt ? "응답 완료" : "",
+      c.b.txt || c.b.z ? c.b.txt + "/" + Q134.length + " · Z10 " + (c.b.z ? c.b.z.y + "/" + c.b.z.n : "—") : "—",
+      !(c.b.txt || c.b.z) ? "" : c.b.leadBlank ? "리더십 문항 공백 " + c.b.leadBlank : c.b.txt ? "응답 완료" : "",
     ],
     [
       "C 교육 개발 절차",

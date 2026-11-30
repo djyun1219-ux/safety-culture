@@ -300,7 +300,7 @@ export function md(S: AppState): string[] {
     if (k.n) L.push("| · " + r.r + " 최소 활동 | " + k.g + "/" + r.a.length + " |");
   });
   L.push("| · 도입·활용 요령 5 | " + (c.tip.n ? Math.round(c.tip.p) + "%" : "—") + " |");
-  L.push("| C 리더십 활동 일지 | " + (c.fill == null ? "—" : Math.round(c.fill) + "% 칸 채움 · 주간 질문 " + c.wk + "/10") + " |");
+  L.push("| C 리더십 활동 일지 | " + (c.fill == null && !c.wk ? "—" : (c.fill == null ? "—" : Math.round(c.fill) + "%") + " 칸 채움 · 주간 질문 " + c.wk + "/10") + " |");
   if (st.wkyn[9] != null) L.push("| · 사고 보고서 24시간 이내 | " + yn(st.wkyn[9]) + " |");
   L.push(
     "| D 기계/장비별 일일 점검 | " +
