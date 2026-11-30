@@ -1,0 +1,285 @@
+/** 14장 안전관리시스템 평가 — 점수 계산·대시보드 타일·내보내기 (React 없음) */
+import type { AppState } from "@/lib/store";
+import { cell, type Level } from "@/lib/util";
+import { ACT4, AREAS, ATTR, CYC14, INTV4, NEWELL5, OPEN6, PRE8, RCOLS, RGROUPS, SHARE4, SHARP, SPEAR5, TEAM5 } from "./data";
+import { BLANK } from "./sample";
+
+export type V = number | null;
+/** 부록 14.1 등급 0·1·2·3 또는 NA */
+export type Sc = number | "NA" | null;
+/** E: 실행계획 1행. p = 표 14.1 원칙 인덱스 */
+export type ActRow = { gap: string; ev: string; act: string; who: string; due: string; p: number | null };
+/** F: 지표 1개. ax[i] = SPEAR5[i]의 0 한쪽 · 1 다른 쪽 */
+export type Metric = { n: string; ax: V[] };
+
+export type Ch14State = {
+  /** A 요소 탭 (화면 전환용) */
+  ae: number;
+  /** A 58문항 (SHARP 순서로 이어 붙인 배열) */
+  a: Sc[];
+  /** A NA 사유 (문항 인덱스별) */
+  na: string[];
+  /** B 묶음 탭 (화면 전환용) */
+  be: number;
+  /** B 131문항 1 예 · 0 아니오 */
+  b: V[];
+  obs: string[];
+  team: V[];
+  pre: V[];
+  open: V[];
+  av: V[];
+  intv: V[];
+  /** D 응답자 집단 탭 (화면 전환용) */
+  dg: number;
+  /** D 집단별 응답자 수 */
+  resp: V[];
+  /** D [집단][영역][응답 열] 체크 수 */
+  cnt: V[][][];
+  cyc: V[];
+  /** 제3자 평가로 자체평가를 검증했나 */
+  tp: V;
+  acts: ActRow[];
+  share: V[];
+  mets: Metric[];
+  nw: V[];
+  sample?: boolean;
+};
+
+/** 빠진 필드는 BLANK로 채워 예전 저장값도 열리게 한다 */
+export const get = (S: AppState): Ch14State => {
+  const o = (S.ch14 || {}) as Partial<Ch14State>;
+  const b = BLANK as Ch14State;
+  return {
+    ae: o.ae ?? b.ae,
+    a: o.a || b.a,
+    na: o.na || b.na,
+    be: o.be ?? b.be,
+    b: o.b || b.b,
+    obs: o.obs || b.obs,
+    team: o.team || b.team,
+    pre: o.pre || b.pre,
+    open: o.open || b.open,
+    av: o.av || b.av,
+    intv: o.intv || b.intv,
+    dg: o.dg ?? b.dg,
+    resp: o.resp || b.resp,
+    cnt: o.cnt || b.cnt,
+    cyc: o.cyc || b.cyc,
+    tp: o.tp ?? b.tp,
+    acts: o.acts || b.acts,
+    share: o.share || b.share,
+    mets: (o.mets || b.mets).map((m) => ({ ...m, ax: m.ax || [] })),
+    nw: o.nw || b.nw,
+    sample: o.sample,
+  };
+};
+
+export const lv = (p: number, good = 75, mid = 50): Level => (p >= good ? "good" : p >= mid ? "mid" : "bad");
+export type YN = { n: number; y: number; p: number };
+export function yn(a: V[], n: number, from = 0): YN | null {
+  let c = 0,
+    y = 0;
+  for (let i = from; i < from + n; i++) {
+    const v = a[i];
+    if (v == null) continue;
+    c++;
+    if (v === 1) y++;
+  }
+  return c ? { n: c, y, p: (y / c) * 100 } : null;
+}
+
+/* ───────── A. 부록 14.1 ───────── */
+/** SHARP 요소별 시작 인덱스 */
+export const A_OFF: number[] = SHARP.reduce<number[]>((acc, g, i) => (acc.push(i ? acc[i - 1] + SHARP[i - 1].items.length : 0), acc), []);
+export const A_N = SHARP.reduce((s, g) => s + g.items.length, 0);
+
+export type ElScore = { n: string; k: number; sc: number; na: number; avg: number | null; hi: number };
+export function aEls(st: Ch14State): ElScore[] {
+  return SHARP.map((g, gi) => {
+    let s = 0,
+      sc = 0,
+      na = 0,
+      hi = 0;
+    g.items.forEach((_, j) => {
+      const v = st.a[A_OFF[gi] + j];
+      if (v === "NA") na++;
+      else if (typeof v === "number") {
+        sc++;
+        s += v;
+        if (v >= 2) hi++;
+      }
+    });
+    return { n: g.n, k: g.items.length, sc, na, avg: sc ? s / sc : null, hi };
+  });
+}
+export function aStats(st: Ch14State) {
+  const els = aEls(st);
+  const sc = els.reduce((s, e) => s + e.sc, 0);
+  const sum = els.reduce((s, e) => s + (e.avg ?? 0) * e.sc, 0);
+  const na = els.reduce((s, e) => s + e.na, 0);
+  const hi = els.reduce((s, e) => s + e.hi, 0);
+  let naNo = 0;
+  st.a.forEach((v, i) => {
+    if (v === "NA" && !(st.na[i] && st.na[i].trim())) naNo++;
+  });
+  const rated = els.filter((e) => e.avg != null);
+  const weak = rated.length ? [...rated].sort((x, y) => x.avg! - y.avg!)[0] : null;
+  return { els, sc, na, naNo, hi, avg: sc ? sum / sc : null, hip: sc ? (hi / sc) * 100 : null, weak };
+}
+/** 평균을 원서 등급 정의(p.357)에 대응 — 구간 자체는 플랫폼 해석 */
+export const aLv = (avg: number): Level => (avg >= 2 ? "good" : avg >= 1 ? "mid" : "bad");
+export const aWord = (avg: number) =>
+  avg >= 2 ? "대체로 갖춰져 있고 작은 개선만 필요(2) 쪽" : avg >= 1 ? "일부 있으나 큰 개선이 필요(1) 쪽" : "의미 있는 징후가 없음(0) 쪽";
+
+/* ───────── B. 부록 14.2 ───────── */
+export const B_OFF: number[] = ATTR.reduce<number[]>((acc, g, i) => (acc.push(i ? acc[i - 1] + ATTR[i - 1].items.length : 0), acc), []);
+export const B_N = ATTR.reduce((s, g) => s + g.items.length, 0);
+export function bGroups(st: Ch14State) {
+  return ATTR.map((g, gi) => ({ n: g.n, k: g.items.length, r: yn(st.b, g.items.length, B_OFF[gi]) }));
+}
+export function bStats(st: Ch14State) {
+  const all = yn(st.b, B_N);
+  const gs = bGroups(st);
+  const weak = gs.filter((g) => g.r).sort((x, y) => x.r!.p - y.r!.p).slice(0, 3);
+  return { all, gs, weak };
+}
+
+/* ───────── C. 준비·진행 ───────── */
+export const C_PARTS: [keyof Ch14State, string, string[]][] = [
+  ["team", "표 14.2 팀 구성 (p.351)", TEAM5],
+  ["pre", "사전 평가 활동 (p.352)", PRE8],
+  ["open", "개회 회의 의제 (p.352)", OPEN6],
+  ["av", "SMS 평가 활동 (p.353)", ACT4],
+  ["intv", "면담의 순서 (p.354)", INTV4],
+];
+export function cStats(st: Ch14State) {
+  const parts = C_PARTS.map(([k, n, items]) => ({ k, n, items, r: yn(st[k] as V[], items.length) }));
+  const y = parts.reduce((s, p) => s + (p.r ? p.r.y : 0), 0);
+  const n = parts.reduce((s, p) => s + (p.r ? p.r.n : 0), 0);
+  const tot = parts.reduce((s, p) => s + p.items.length, 0);
+  const obs = st.obs.filter((s) => s && s.trim()).length;
+  return { parts, y, n, tot, obs, team: parts[0].r ? parts[0].r.y : 0 };
+}
+
+/* ───────── D. 부록 14.3 집계 ───────── */
+export const D_TOTAL = AREAS.reduce((s, a) => s + a.k, 0);
+const num = (v: V | undefined) => (v != null && v > 0 ? v : 0);
+/** 집단 g의 응답 열별 합계 */
+export function dCols(st: Ch14State, g: number): number[] {
+  return RCOLS.map((_, c) => AREAS.reduce((s, _a, a) => s + num(st.cnt[g]?.[a]?.[c]), 0));
+}
+/** 영역 a의 '5열 + 항상' 비율 (모름 제외) — 플랫폼 해석 */
+export function dPos(st: Ch14State, g: number, a: number): number | null {
+  const r = st.cnt[g]?.[a] || [];
+  const ans = RCOLS.reduce((s, _, c) => s + (c === 0 ? 0 : num(r[c])), 0);
+  return ans ? ((num(r[4]) + num(r[5])) / ans) * 100 : null;
+}
+/** 관리자 측(집단 0·1 합산) − 직원(집단 2) 영역별 차이(%p) */
+export function dGap(st: Ch14State) {
+  const rows = AREAS.map((ar, a) => {
+    const m = [0, 1].reduce(
+      (s, g) => {
+        const r = st.cnt[g]?.[a] || [];
+        s.ans += RCOLS.reduce((x, _, c) => x + (c === 0 ? 0 : num(r[c])), 0);
+        s.pos += num(r[4]) + num(r[5]);
+        return s;
+      },
+      { ans: 0, pos: 0 },
+    );
+    const mp = m.ans ? (m.pos / m.ans) * 100 : null;
+    const ep = dPos(st, 2, a);
+    return { n: ar.n, mp, ep, gap: mp != null && ep != null ? mp - ep : null };
+  });
+  const gs = rows.filter((r) => r.gap != null);
+  const max = gs.length ? gs.reduce((x, r) => (Math.abs(r.gap!) > Math.abs(x.gap!) ? r : x)) : null;
+  return { rows, max };
+}
+export const dGroupsDone = (st: Ch14State) => RGROUPS.filter((_, g) => dCols(st, g).some((v) => v > 0)).length;
+
+/* ───────── E. 순환·실행계획·전달 ───────── */
+export function cycPos(st: Ch14State): number {
+  for (let i = 0; i < CYC14.length; i++) if (st.cyc[i] !== 1) return i;
+  return CYC14.length;
+}
+export const full3 = (r: ActRow) => !!(r.act.trim() && r.who.trim() && r.due.trim());
+export function eStats(st: Ch14State) {
+  const n = st.acts.length;
+  const f3 = st.acts.filter(full3).length;
+  const ev = st.acts.filter((r) => r.ev.trim()).length;
+  const sh = yn(st.share, SHARE4.length);
+  const cn = st.cyc.filter((v) => v != null).length;
+  return { n, f3, ev, sh, pos: cycPos(st), cn };
+}
+
+/* ───────── F. 지표 균형 ───────── */
+export function fStats(st: Ch14State) {
+  const n = st.mets.length;
+  const axes = SPEAR5.map((ax, i) => {
+    const vals = st.mets.map((m) => m.ax[i]).filter((v): v is number => v != null);
+    const o = vals.filter((v) => v === 1).length;
+    return { n: ax[0], l: ax[1], r: ax[2], c: vals.length, o, both: o > 0 && o < vals.length };
+  });
+  const both = axes.filter((a) => a.both).length;
+  const nw = yn(st.nw, NEWELL5.length);
+  return { n, axes, both, lead: axes[0], nw };
+}
+
+export function scores(S: AppState) {
+  const st = get(S);
+  const a = aStats(st);
+  const b = bStats(st);
+  const c = cStats(st);
+  const dg = dGroupsDone(st);
+  const d = dGap(st);
+  const e = eStats(st);
+  const f = fStats(st);
+  const done = [a.sc > 0, !!b.all, c.n > 0 || c.obs > 0, dg > 0, e.n > 0 || !!e.sh || e.cn > 0, f.n > 0 || !!f.nw].filter(Boolean).length;
+  return {
+    a: { avg: a.avg, sc: a.sc, na: a.na, naNo: a.naNo, hip: a.hip, weak: a.weak ? a.weak.n : null, els: a.els },
+    b: { all: b.all, weak: b.weak.map((g) => g.n) },
+    c: { y: c.y, n: c.n, tot: c.tot, team: c.team, obs: c.obs },
+    d: { groups: dg, max: d.max },
+    e,
+    f: { n: f.n, both: f.both, lead: f.lead.c ? f.lead.o : null, nw: f.nw },
+    done,
+  };
+}
+
+export function status(S: AppState): "on" | "part" | "" {
+  const d = scores(S).done;
+  return d >= 4 ? "on" : d >= 2 ? "part" : "";
+}
+export const isDone = (S: AppState) => scores(S).done >= 4;
+
+/** 대시보드 타일 [이름, 값, 설명] */
+export function tile(S: AppState): [string, string, string] {
+  const { a } = scores(S);
+  return [
+    "SMS 평가 평균",
+    a.avg == null ? "—" : a.avg.toFixed(1) + " / 3",
+    a.weak ? "부록 14.1 0–3 · 최약 요소: " + a.weak : "부록 14.1 0–3 등급",
+  ];
+}
+
+export const SOURCE = "14장 — 부록 14.1·14.2·14.3, 표 14.1·14.2, 그림 14.3, p.348–355 (Spear·Newell)";
+
+/** 결과 내보내기(Markdown) 14장 부분 */
+export function md(S: AppState): string[] {
+  const st = get(S);
+  const c = scores(S);
+  const L = ["", "## 14장 안전관리시스템 평가", "", "| 도구 | 결과 |", "|---|---|"];
+  L.push("| A SMS 평가 워크시트 (부록 14.1) | " + (c.a.avg == null ? "—" : c.a.avg.toFixed(2) + " / 3 · 2–3점 " + Math.round(c.a.hip ?? 0) + "% · NA " + c.a.na) + " |");
+  c.a.els.forEach((e) => L.push("| · " + e.n + " | " + (e.avg == null ? "—" : e.avg.toFixed(2)) + " |"));
+  L.push("| B 우수 특성 (부록 14.2) | " + (c.b.all ? c.b.all.y + "/" + c.b.all.n + " (" + Math.round(c.b.all.p) + "%)" : "—") + " |");
+  if (c.b.weak.length) L.push("| · 약한 묶음 | " + cell(c.b.weak.join(", ")) + " |");
+  L.push("| C 평가 준비·진행 | " + (c.c.n ? c.c.y + "/" + c.c.tot + " · 팀 " + c.c.team + "/5 유형" : "—") + " |");
+  const mx = c.d.max;
+  L.push("| D 인식 설문 집계 (부록 14.3) | " + (c.d.groups ? c.d.groups + "개 집단 · 최대 격차 " + (mx ? mx.n + " " + Math.round(mx.gap!) + "%p" : "—") : "—") + " |");
+  L.push("| E 평가 순환 위치 (그림 14.3) | " + (c.e.cn ? c.e.pos + "/" + CYC14.length : "—") + " |");
+  L.push("| E 실행계획 3요소 | " + (c.e.n ? c.e.f3 + "/" + c.e.n + " · 근거 " + c.e.ev + "/" + c.e.n : "—") + " |");
+  st.acts.forEach((r) => L.push("| · " + cell(r.act || r.gap) + " | " + cell(r.who || "책임자 미정") + " · " + cell(r.due || "기한 미정") + " |"));
+  L.push("| E 결과 전달 4방법 | " + (c.e.sh ? c.e.sh.y + "/4" : "—") + " |");
+  L.push("| F 측정 지표 균형 (Spear) | " + (c.f.n ? "지표 " + c.f.n + "개 · 양쪽 갖춘 축 " + c.f.both + "/5" : "—") + " |");
+  L.push("| F Newell 문제점 해당 | " + (c.f.nw ? c.f.nw.y + "/" + c.f.nw.n : "—") + " |");
+  return L;
+}

@@ -84,7 +84,7 @@ export default function Shell({ children }: { children: ReactNode }) {
           <div className="brand">
             <h1>안전문화 진단·개선 플랫폼</h1>
             <span className="eyebrow">
-              Roughton·Crutchfield·Waite, <i>Safety Culture</i> (2019) 1~10장 기반 · 공공기관용
+              Roughton·Crutchfield·Waite, <i>Safety Culture</i> (2019) 1~16장 기반 · 공공기관용
             </span>
           </div>
           <div className="tools">

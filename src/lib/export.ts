@@ -14,6 +14,7 @@ export function exportMd(S: AppState): string {
     if (i > 0 && part.length && part[0] !== "") L.push("");
     L.push(...part);
   });
-  L.push("", SOURCES);
+  const extra = CHAPTER_DEFS.flatMap((c) => (c.mod.SOURCE ? [c.mod.SOURCE] : []));
+  L.push("", [SOURCES, ...extra].join(" / "));
   return L.join("\n");
 }

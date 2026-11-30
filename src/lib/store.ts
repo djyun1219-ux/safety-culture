@@ -6,10 +6,13 @@
  * (주소가 다르면 '보고서 > 백업 불러오기'로 옮긴다).
  */
 import { useSyncExternalStore } from "react";
-import { BLANK, SAMPLES } from "./samples";
+import { BLANK, SAMPLES } from "./samples-all";
 
 export const KEY = "sc-platform-v1";
-export const CHAPTERS = ["ch1", "ch2", "ch3", "ch4", "ch5", "ch6", "ch7", "ch8", "ch9", "ch10"] as const;
+export const CHAPTERS = [
+  "ch1", "ch2", "ch3", "ch4", "ch5", "ch6", "ch7", "ch8", "ch9", "ch10",
+  "ch11", "ch12", "ch13", "ch14", "ch15", "ch16",
+] as const;
 export type ChKey = (typeof CHAPTERS)[number];
 
 /** 각 장의 상태 모양은 장별 logic.ts에서 타입으로 정의하고 꺼낼 때 캐스팅한다. */

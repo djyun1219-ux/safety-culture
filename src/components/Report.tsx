@@ -7,6 +7,13 @@ import { getState, loadSamples, replaceAll, useAppState, type AppState } from "@
 import { ModHead, Tool, Two, useToast } from "./ui";
 
 const TOOL_N = DEV9.reduce((a, r) => a + r[2], 0);
+/** 장별 실행 기록 일자. 11~16장은 한 번에 만든 기록("11~16장") */
+const logDate = (ch: string) => {
+  const hit = LOGS.find((l) => l.ch === ch);
+  if (hit) return hit.date;
+  const n = parseInt(ch, 10);
+  return n >= 11 ? (LOGS.find((l) => l.ch === "11~16장")?.date ?? "") : "";
+};
 
 function reportMd(appUrl: string) {
   const L = [
@@ -18,10 +25,10 @@ function reportMd(appUrl: string) {
     "## ① 개요",
     "",
     "- 과제명: 공공기관 안전문화 진단·개선 플랫폼",
-    "- 원서: Roughton, Crutchfield & Waite (2019) Safety Culture, 2nd ed. — 한국어 번역본 1~10장",
-    "- 범위: 1~10장 (10장은 당초 제외했다가 교수 지시로 추가)",
+    "- 원서: Roughton, Crutchfield & Waite (2019) Safety Culture, 2nd ed. — 한국어 번역본 1~16장",
+    "- 범위: 1~16장 (10장은 당초 제외했다가 교수 지시로 추가, 11~16장은 Next.js 앱으로 옮긴 뒤 리서치 서브노트를 바탕으로 추가)",
     "- 사용 대상: 공공기관 안전 담당자",
-    "- 형태: 단일 HTML, 모듈 10개 · 도구 " + TOOL_N + "개, 입력은 브라우저 저장, 결과 3층(점수·판정·처방) + 대시보드 + Markdown 내보내기",
+    "- 형태: Next.js 웹앱(처음에는 단일 HTML), 모듈 " + DEV9.length + "개 · 도구 " + TOOL_N + "개, 입력은 브라우저 저장, 결과 3층(점수·판정·처방) + 대시보드 + Markdown 내보내기",
     "- 개발 방식: AI(Claude)에 공통 지침 1건 + 장별 프롬프트 10건 → 검토 → 수정",
     "- 용어: risk=위험, hazard=재해요인",
     "",
@@ -30,7 +37,7 @@ function reportMd(appUrl: string) {
     "| 장 | 모듈 | 도구 수 | 원서 근거 | 일자 |",
     "|---|---|---|---|---|",
   ];
-  DEV9.forEach((r, i) => L.push("| " + r[0] + " | " + r[1] + " | " + r[2] + " | " + r[3] + " | " + (LOGS[i] ? LOGS[i].date : "") + " |"));
+  DEV9.forEach((r, i) => L.push("| " + r[0] + " | " + r[1] + " | " + r[2] + " | " + r[3] + " | " + logDate(r[0]) + " |"));
   L.push("", "## ③ 공통 지침", "", "```", COMMON, "```", "", "## ④ 장별 실행 기록", "");
   LOGS.forEach((l) =>
     L.push("### " + l.ch + " " + l.title + " (" + l.date + ")", "", "**프롬프트**", "", "```", l.prompt, "```", "", "**결과**: " + l.result, "", "**수정**: " + l.fix, ""),
@@ -143,7 +150,7 @@ export default function Report() {
         ]}
       >
         <p>
-          이 플랫폼은 Roughton·Crutchfield·Waite의 <i>Safety Culture</i>(2019) 1~10장을 장마다 AI에게 프롬프트로 지시해
+          이 플랫폼은 Roughton·Crutchfield·Waite의 <i>Safety Culture</i>(2019) 1~16장을 장마다 AI에게 프롬프트로 지시해
           &apos;입력하면 결과가 나오는&apos; 도구로 바꾼 것입니다. 이 페이지가 제출 보고서 본문입니다 — ① 개요 ② 개발 과정
           ③ 공통 지침 ④ 장별 프롬프트·결과·수정 ⑤ 플랫폼이 붙인 해석 ⑥ 내보내기. 브라우저 인쇄(Ctrl/⌘+P)로 PDF를 만들면
           그대로 제출본이 됩니다.
@@ -164,20 +171,20 @@ export default function Report() {
                 <th className="l">앱 주소</th>
                 <td>
                   <span className="mono">{appUrl}</span>{" "}
-                  <span className="small muted">(이 페이지의 주소 · 단일 HTML, 설치·로그인 없음)</span>
+                  <span className="small muted">(이 페이지의 주소 · 설치·로그인 없음)</span>
                 </td>
               </tr>
               <tr>
                 <th className="l">원서</th>
                 <td>
                   James Roughton, Nathan Crutchfield, Michael Waite (2019). <i>Safety Culture: An Innovative Leadership Approach</i>,
-                  2nd ed. — 한국어 번역본 장별 PDF 1~10장
+                  2nd ed. — 한국어 번역본 장별 PDF 1~16장
                 </td>
               </tr>
               <tr>
                 <th className="l">범위</th>
                 <td>
-                  1~10장. 장 순서 = 진단 순서: 인식(1) → 문화·네트워크(2·3) → 방향·실행 체계(4·5·6) → 사람(7·8) → 위험(9·10).
+                  1~10장. 장 순서 = 진단 순서: 인식(1) → 문화·네트워크(2·3) → 방향·실행 체계(4·5·6) → 사람(7·8) → 위험(9·10) → 운영 도구(11·12) → 교육·평가(13·14) → 지식·콘텐츠(15·16).
                   10장은 당초 제외했다가 교수 지시로 추가
                 </td>
               </tr>
@@ -191,7 +198,7 @@ export default function Report() {
               <tr>
                 <th className="l">형태</th>
                 <td>
-                  장별 모듈 10개 × 도구 4~7개 = 도구 <b>{TOOL_N}</b>개. 입력은 사용자 브라우저에만 저장(서버 없음). 결과는
+                  장별 모듈 {DEV9.length}개 × 도구 4~7개 = 도구 <b>{TOOL_N}</b>개. 입력은 사용자 브라우저에만 저장(서버 없음). 결과는
                   점수·판정·처방(원서 근거) 3층 + 대시보드 타일 + Markdown 내보내기
                 </td>
               </tr>
@@ -237,7 +244,7 @@ export default function Report() {
                   <td>{r[1]}</td>
                   <td className="mono">{r[2]}</td>
                   <td className="small">{r[3]}</td>
-                  <td className="mono small">{LOGS[i] ? LOGS[i].date : ""}</td>
+                  <td className="mono small">{logDate(r[0])}</td>
                 </tr>
               ))}
             </tbody>
