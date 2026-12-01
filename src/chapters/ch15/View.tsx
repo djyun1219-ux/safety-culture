@@ -655,9 +655,9 @@ function Requests() {
           <p className="small muted">흐름: {FIG154_FLOW}</p>
           <p className="small muted">{FIG154_TOOLS}</p>
           <p className="small muted">
-            미확인: 본문(p.383)은 연구 계획의 기본 개요를 &apos;그림 15.3&apos;이라 하지만, 단계별 흐름도와 캡션(Basic
-            Overview of Planning Your Research)은 그림 15.4에 있습니다. 두 그림의 참조가 바뀐 것으로 보이며, 여기서는 흐름도를
-            그림 15.4로 적었습니다.
+            원서 확인: 본문(p.383)은 연구 계획의 기본 개요를 &apos;그림 15.3&apos;이라 하지만 그림 15.3(p.384)은 삽화이고, 단계별
+            흐름도와 캡션(Basic Overview of Planning Your Research)은 그림 15.4(p.385)에 있습니다. 원서 자체에서 두 그림의 참조가
+            엇갈려 있으며 여기서는 흐름도를 그림 15.4로 적었습니다.
           </p>
         </div>
         <Panel>
@@ -744,8 +744,8 @@ function Summary() {
         <SampleNote sample={st.sample} />
       </p>
       <p className="small muted">
-        미확인: 원문 p.386(번역본 p.387)의 &apos;부록 6.2&apos;는 16장 부록 16.2의 오타로 보이며, 번역본도 &apos;부록 6.2&apos;로
-        적었습니다.
+        원서 확인: 원서 p.386(번역본 p.387)의 &apos;부록 6.2&apos;는 원서의 오기이고 실제로는 16장 부록 16.2(Feedly 사례 연구)입니다.
+        번역본도 &apos;부록 6.2&apos;로 적었습니다.
       </p>
     </>
   );

@@ -177,7 +177,7 @@ const num = (v: V | undefined) => (v != null && v > 0 ? v : 0);
 export function dCols(st: Ch14State, g: number): number[] {
   return RCOLS.map((_, c) => AREAS.reduce((s, _a, a) => s + num(st.cnt[g]?.[a]?.[c]), 0));
 }
-/** 영역 a의 '5열 + 항상' 비율 (모름 제외) — 플랫폼 해석 */
+/** 영역 a의 '대체로 + 항상' 비율 (모름 제외) — 플랫폼 해석 */
 export function dPos(st: Ch14State, g: number, a: number): number | null {
   const r = st.cnt[g]?.[a] || [];
   const ans = RCOLS.reduce((s, _, c) => s + (c === 0 ? 0 : num(r[c])), 0);

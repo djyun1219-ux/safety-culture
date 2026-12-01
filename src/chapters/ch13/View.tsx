@@ -267,8 +267,8 @@ function GapTool() {
         </ul>
       </details>
       <p className="small muted" style={{ marginTop: 8 }}>
-        그림 13.2 원본은 판단 마름모 6개의 라벨이 모두 &apos;지식·능력·기술의 결함&apos;으로 같게 인쇄되어 있고(원본 오류), 출처도
-        &apos;Mayer&apos;(Mager의 오기)로 적혀 있다. 위 분기 질문은 서브노트가 Mager &amp; Pipe(1984) 2판을 인용한 2차 자료로 보정한 판이며 원
+        그림 13.2 원본은 판단 마름모 6개의 라벨이 모두 &apos;지식·능력·기술의 결함&apos;으로 같게 인쇄되어 있고(원본 오류 · 원서 p.330 확인), 출처도
+        &apos;Mayer&apos;(Mager의 오기)로 적혀 있다. 위 분기 질문은 서브노트가 Mager &amp; Pipe(1984) 2판을 인용한 2차 자료로 보정한 판이며 Mager &amp; Pipe 원
         도서는 미확인이다. 처방을 네 가지로 세는 방식과 판정 색은 플랫폼 해석.
       </p>
     </>

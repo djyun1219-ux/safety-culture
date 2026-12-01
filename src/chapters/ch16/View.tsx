@@ -892,8 +892,8 @@ export default function Ch16View() {
           읽습니다.
         </p>
         <p className="small muted">
-          번역본 인쇄 제목과의 대조는 노트에 없어 미확인입니다. 부록 16.2는 번역본 p.413–414로 적었습니다(번역본은 414쪽이 두 번
-          찍혀 있음).
+          장 제목은 원서 &apos;Developing a Content Creation Strategy&apos;, 번역본 &apos;콘텐츠 제작 전략 수립하기&apos;로 확인했습니다. 부록
+          16.2는 번역본 p.413–414로 적었습니다(번역본은 414쪽이 두 번 찍혀 있고 원서에서는 pp.412–414).
         </p>
       </ModHead>
 
