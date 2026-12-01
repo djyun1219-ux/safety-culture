@@ -17,8 +17,8 @@ import {
   Verdict,
   useToast,
 } from "@/components/ui";
-import { BRAND, GAP, ONB, POS, QUAD, SCALE, SURVEY, TRI } from "./data";
-import { brandPct, catScore, gapExt, get, lvSurvey, onbPct, scores, tmBy } from "./logic";
+import { BRAND, GAP, ONB, POS, QUAD, SCALE, SOURCES14, SRC_OPTS, SURVEY, TRI } from "./data";
+import { brandPct, catScore, gapExt, get, lvSurvey, onbPct, scores, srcStats, tmBy } from "./logic";
 
 const up = (fn: (d: ReturnType<typeof get>) => void) => update("ch1", fn);
 
@@ -403,6 +403,79 @@ function Onboarding() {
   );
 }
 
+/* ───────── F. 표 1.4 정보원 점검 (이 앱에서 보탠 도구) ───────── */
+function Sources() {
+  const st = get(useAppState());
+  const src = st.src || [];
+  const memo = st.srcMemo || [];
+  const s = srcStats(st);
+  const pct = s.pct ?? 0;
+  const setV = (i: number, v: number) =>
+    up((d) => {
+      if (!d.src) d.src = [];
+      for (let k = 0; k < i; k++) if (d.src[k] === undefined) d.src[k] = null;
+      d.src[i] = v;
+    });
+  const setM = (i: number, v: string) =>
+    up((d) => {
+      if (!d.srcMemo) d.srcMemo = [];
+      for (let k = 0; k < i; k++) if (typeof d.srcMemo[k] !== "string") d.srcMemo[k] = "";
+      d.srcMemo[i] = v;
+    });
+  return (
+    <Two>
+      <div>
+        {SOURCES14.map((x, i) => (
+          <div key={x[0]} style={{ padding: "8px 0", borderBottom: "1px solid var(--line)" }}>
+            <div className="q" style={{ padding: 0 }}>
+              <span className="t">
+                <b>{x[0]}</b>
+              </span>
+              <Seg name={x[0]} opts={SRC_OPTS} value={src[i]} cls="tri" onChange={(v) => setV(i, +v)} />
+            </div>
+            <p className="small muted" style={{ margin: "2px 0 6px" }}>
+              {x[1]}
+            </p>
+            <input
+              aria-label={x[0] + " 메모"}
+              placeholder="확인한 자료와 거기서 본 것"
+              value={memo[i] || ""}
+              onChange={(e) => setM(i, e.target.value)}
+              style={{ width: "100%", border: "1px solid var(--line)", borderRadius: 6, padding: "4px 8px", fontSize: 13, background: "var(--sheet)" }}
+            />
+          </div>
+        ))}
+      </div>
+      <Panel>
+        <h4>정보원에서 본 안전</h4>
+        {s.pct == null ? (
+          <p className="note">정보원을 하나씩 확인하고 거기서 안전이 어떻게 보이는지 고르세요.</p>
+        ) : (
+          <>
+            <Verdict level={pct >= 70 ? "good" : pct >= 40 ? "mid" : "bad"}>
+              확인한 정보원 {s.n}/{s.k} · 안전 가시성 {Math.round(pct)}% ·{" "}
+              {pct >= 70 ? "공식 자료에 안전이 드러남" : pct >= 40 ? "일부 자료에만 보임" : "공식 자료에서 안전이 보이지 않음"}
+            </Verdict>
+            <Bars>
+              <Bar label="확인한 정보원" pct={(s.n / s.k) * 100} warn={s.n < 4} txt={s.n + "/" + s.k} />
+              <Bar label="안전 가시성" pct={pct} warn={pct < 40} txt={Math.round(pct) + "%"} />
+            </Bars>
+            {s.none.length > 0 && (
+              <p className="note">
+                <b>안전이 보이지 않는 정보원</b>: {s.none.join(" · ")}
+              </p>
+            )}
+            <p className="note">
+              원서(p.24): 조직 안의 현재 안전 인식을 알려면 관찰, 다른 부서와의 논의, 전반적인 사업 환경 조사가 필요하다. 표 1.4는 그
+              단서를 주는 정보원의 개요다. 원서는 척도를 두지 않으므로 세 단계 응답과 안전 가시성(70%·40% 구간)은 플랫폼 해석입니다.
+            </p>
+          </>
+        )}
+      </Panel>
+    </Two>
+  );
+}
+
 /* ───────── 1장 종합 ───────── */
 function Summary() {
   const S = useAppState();
@@ -413,6 +486,11 @@ function Summary() {
     ["C 안전 브랜드", c.bp == null ? "—" : Math.round(c.bp) + " / 100", c.bp == null ? "" : c.bp >= 75 ? "선택받음" : c.bp >= 50 ? "알려짐" : "없음"],
     ["D 제2사분면 비중", c.p2 == null ? "—" : Math.round(c.p2) + "%", c.p2 == null ? "" : c.p2 >= 35 ? "예방 중심" : c.p2 >= 20 ? "밀림" : "위기 대응"],
     ["E 온보딩 성격", c.op == null ? "—" : Math.round(c.op) + "%", c.op == null ? "" : c.op >= 70 ? "온보딩" : c.op >= 40 ? "혼합" : "오리엔테이션"],
+    [
+      "F 정보원 점검",
+      c.sr.pct == null ? "—" : "확인 " + c.sr.n + "/" + c.sr.k + " · 가시성 " + Math.round(c.sr.pct) + "%",
+      c.sr.pct == null ? "" : c.sr.pct >= 70 ? "드러남" : c.sr.pct >= 40 ? "일부만" : "안 보임",
+    ],
   ];
   const weak: string[] = [];
   if (c.sv != null && c.sv < 3) weak.push("인식 설문에서 낮은 영역의 '보이는 방식'을 바꾼다 (사무실 위치·소통 스타일·회신 속도).");
@@ -420,6 +498,7 @@ function Summary() {
   if (c.bp != null && c.bp < 50) weak.push("브랜드 점검에서 '아니다'인 항목부터 한 달 단위로 바꾼다 (표 1.2).");
   if (c.p2 != null && c.p2 < 20) weak.push("③사분면 업무를 위임하고 ④를 없애 ②(위험성평가·JHA·비상계획)에 시간을 돌린다.");
   if (c.op != null && c.op < 40) weak.push("신규·전입자 안전교육을 일회성에서 현장 온보딩으로 바꾼다 (표 1.5).");
+  if (c.sr.none.length) weak.push("안전이 보이지 않는 정보원(" + c.sr.none.join(", ") + ")부터 안전 기준이나 안건이 들어가도록 리더십과 협의한다 (표 1.4).");
   return (
     <>
       <SummaryTable rows={items} />
@@ -444,12 +523,14 @@ export default function Ch1View() {
           ["#ch1-c", "C 안전 브랜드 점검 (표 1.2)"],
           ["#ch1-d", "D 시간관리 매트릭스 (표 1.3)"],
           ["#ch1-e", "E 온보딩 점검 (표 1.5)"],
+          ["#ch1-f", "F 정보원 점검 (표 1.4)"],
           ["#ch1-r", "종합"],
+          ["#ch1-q", "복습 질문"],
         ]}
       >
         <p>
           1장의 명제는 하나입니다. 안전문화는 시스템을 바꿔서가 아니라 <b>인식을 바꿔서</b> 개선된다. 이 모듈은 원서가
-          제시한 네 가지 서식을 그대로 입력 도구로 옮겼습니다. 아래 순서대로 채우면 &quot;우리 기관에서 안전은 어떻게
+          제시한 서식과 표를 입력 도구로 옮겼습니다. 아래 순서대로 채우면 &quot;우리 기관에서 안전은 어떻게
           보이는가&quot;가 점수와 지도로 나옵니다.
         </p>
       </ModHead>
@@ -512,7 +593,16 @@ export default function Ch1View() {
         <Onboarding />
       </Tool>
 
-      <Tool id="ch1-r" title="1장 종합: 인식 진단 결과" src="A~E 결과를 한 장으로">
+      <Tool
+        id="ch1-f"
+        title="F. 안전 인식을 파악하는 정보원 점검"
+        src="표 1.4 · p.24 · 정보원 8개"
+        lead="설문과 느낌만으로는 조직이 안전을 어떻게 보는지 알기 어렵습니다. 원서가 꼽은 여덟 가지 공식 자료를 직접 열어 보고 거기서 안전이 어떻게 드러나는지 기록하세요."
+      >
+        <Sources />
+      </Tool>
+
+      <Tool id="ch1-r" title="1장 종합: 인식 진단 결과" src="A~F 결과를 한 장으로">
         <Summary />
       </Tool>
     </>

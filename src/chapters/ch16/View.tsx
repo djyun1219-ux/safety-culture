@@ -883,6 +883,7 @@ export default function Ch16View() {
           ["#ch16-e", "E 전문성 판정 (OSHA·SME·1만 시간)"],
           ["#ch16-f", "F 인용·표절 점검"],
           ["#ch16-r", "종합"],
+          ["#ch16-q", "복습 질문"],
         ]}
       >
         <p>

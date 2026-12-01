@@ -1,7 +1,7 @@
 /** 1장 점수 계산·내보내기 — 원본 ch1Scores / catScore / exportMd(1장 부분)와 같은 계산 */
 import type { AppState } from "@/lib/store";
 import { answered, sum, type Level } from "@/lib/util";
-import { GAP, POS, QUAD, SURVEY, type SurveyCat } from "./data";
+import { GAP, POS, QUAD, SOURCES14, SRC_OPTS, SURVEY, type SurveyCat } from "./data";
 
 export type TmItem = { n: string; q: number; h: number };
 export type Ch1State = {
@@ -10,6 +10,10 @@ export type Ch1State = {
   brand: (number | null)[];
   tm: TmItem[];
   onb: (number | null)[];
+  /** F 표 1.4 정보원 8개: 2 뚜렷이 보임 · 1 약하게 보임 · 0 보이지 않음 (예전 저장값에는 없을 수 있다) */
+  src?: (number | null)[];
+  /** F 정보원별 메모 */
+  srcMemo?: string[];
   sample?: boolean;
 };
 
@@ -46,6 +50,13 @@ export function onbPct(o: (number | null)[]) {
   return ans.length ? (ans.filter((v) => v === 1).length / ans.length) * 100 : null;
 }
 
+/** F 정보원 점검: 확인한 정보원 수와 안전 가시성(합계 ÷ 확인한 수 × 2) — 가시성 계산은 플랫폼 해석 */
+export function srcStats(st: Ch1State) {
+  const a = SOURCES14.map((_, i) => (st.src || [])[i]).map((v) => (v == null ? null : v));
+  const ans = answered(a);
+  return { n: ans.length, k: SOURCES14.length, pct: ans.length ? (sum(ans) / (ans.length * 2)) * 100 : null, none: a.flatMap((v, i) => (v === 0 ? [SOURCES14[i][0]] : [])) };
+}
+
 export function scores(S: AppState) {
   const st = get(S);
   const rows = answered(SURVEY.map((c) => catScore(st, c)));
@@ -55,8 +66,9 @@ export function scores(S: AppState) {
   const { by, tot } = tmBy(st.tm);
   const p2 = tot ? (by[2] / tot) * 100 : null;
   const op = onbPct(st.onb);
-  const done = [sv, bp, p2, op].filter((v) => v != null).length + 1;
-  return { sv, ext, bp, p2, op, done };
+  const sr = srcStats(st);
+  const done = [sv, bp, p2, op, sr.pct].filter((v) => v != null).length + 1;
+  return { sv, ext, bp, p2, op, sr, done };
 }
 
 export function status(S: AppState): "on" | "part" | "" {
@@ -83,6 +95,14 @@ export function md(S: AppState): string[] {
   L.push("| D 제2사분면 비중 | " + (c.p2 == null ? "—" : Math.round(c.p2) + "%") + " |");
   st.tm.forEach((x) => L.push("| · " + QUAD[x.q].n + " " + x.n + " | " + x.h + "h |"));
   L.push("| E 온보딩 성격 | " + (c.op == null ? "—" : Math.round(c.op) + "%") + " |");
+  L.push("| F 정보원 점검 (표 1.4) | " + (c.sr.pct == null ? "—" : "확인 " + c.sr.n + "/" + c.sr.k + " · 안전 가시성 " + Math.round(c.sr.pct) + "%") + " |");
+  SOURCES14.forEach((x, i) => {
+    const v = (st.src || [])[i];
+    const m = ((st.srcMemo || [])[i] || "").trim();
+    if (v == null && !m) return;
+    const w = SRC_OPTS.find((o) => o[0] === v);
+    L.push("| · " + x[0] + " | " + (w ? w[1] : "미확인") + (m ? " — " + m.replace(/\|/g, "/").replace(/\n/g, " ") : "") + " |");
+  });
   return L;
 }
 

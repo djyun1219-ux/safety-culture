@@ -1,7 +1,7 @@
 /** 14장 안전관리시스템 평가 — 점수 계산·대시보드 타일·내보내기 (React 없음) */
 import type { AppState } from "@/lib/store";
 import { cell, type Level } from "@/lib/util";
-import { ACT4, ATTR, CYC14, INTV4, NEWELL5, OPEN6, PRE8, SHARE4, SHARP, SPEAR5, TEAM5 } from "./data";
+import { ACT4, ATTR, CYC14, INTV4, NEWELL5, OPEN6, PRE8, SHARE4, SHARP, SPEAR5, STRAT, TEAM5 } from "./data";
 import { BLANK } from "./sample";
 
 export type V = number | null;
@@ -36,6 +36,10 @@ export type Ch14State = {
   share: V[];
   mets: Metric[];
   nw: V[];
+  /** F 묶음 탭 (화면 전환용) */
+  sg: number;
+  /** F 부록 14.4 157항목 (STRAT 순서로 이어 붙인 배열) 2 완료 · 1 진행 · 0 미착수 · NA 해당 없음(프로그램만) */
+  s: Sc[];
   sample?: boolean;
 };
 
@@ -70,6 +74,8 @@ export const get = (S: AppState): Ch14State => {
     share: o.share || b.share,
     mets: (o.mets || b.mets).map((m) => ({ ...m, ax: m.ax || [] })),
     nw: o.nw || b.nw,
+    sg: o.sg ?? b.sg,
+    s: o.s || b.s,
     sample: o.sample,
   };
 };
@@ -189,6 +195,54 @@ export function fStats(st: Ch14State) {
   return { n, axes, both, lead: axes[0], nw };
 }
 
+/* ───────── F. 부록 14.4 평가·실행계획 전략 ───────── */
+export const S_OFF: number[] = STRAT.reduce<number[]>((acc, g, i) => (acc.push(i ? acc[i - 1] + STRAT[i - 1].items.length : 0), acc), []);
+export const S_N = STRAT.reduce((s, g) => s + g.items.length, 0);
+export function sGroups(st: Ch14State) {
+  return STRAT.map((g, gi) => {
+    let ans = 0,
+      done = 0,
+      prog = 0,
+      na = 0;
+    g.items.forEach((_, j) => {
+      const v = st.s[S_OFF[gi] + j];
+      if (v == null) return;
+      ans++;
+      if (v === "NA") na++;
+      else if (v === 2) done++;
+      else if (v === 1) prog++;
+    });
+    return { n: g.n, kind: g.kind, k: g.items.length, ans, done, prog, na };
+  });
+}
+/** 로드맵 진행률은 완료 항목 ÷ 전체 단계 항목 (답하지 않은 항목은 미완료로 셈) — 플랫폼 해석 */
+export function sStats(st: Ch14State) {
+  const gs = sGroups(st);
+  const of = (kind: string) => gs.filter((g) => g.kind === kind);
+  const sum = (a: typeof gs, k: "k" | "ans" | "done" | "prog" | "na") => a.reduce((x, g) => x + g[k], 0);
+  const step = of("step"),
+    prg = of("prog"),
+    tool = of("tool");
+  const stepN = sum(step, "k");
+  const stepDone = sum(step, "done");
+  const next = step.find((g) => g.done < g.k) || null;
+  return {
+    gs,
+    ans: sum(gs, "ans"),
+    stepN,
+    stepDone,
+    stepProg: sum(step, "prog"),
+    pct: stepN ? (stepDone / stepN) * 100 : 0,
+    next,
+    progN: sum(prg, "k") - sum(prg, "na"),
+    progDone: sum(prg, "done"),
+    progNa: sum(prg, "na"),
+    toolN: sum(tool, "k"),
+    toolUse: sum(tool, "done"),
+    tools: tool.map((g) => ({ n: g.n, k: g.k, use: g.done })),
+  };
+}
+
 export function scores(S: AppState) {
   const st = get(S);
   const a = aStats(st);
@@ -196,13 +250,27 @@ export function scores(S: AppState) {
   const c = cStats(st);
   const e = eStats(st);
   const f = fStats(st);
-  const done = [a.sc > 0, !!b.all, c.n > 0 || c.obs > 0, e.n > 0 || !!e.sh || e.cn > 0, f.n > 0 || !!f.nw].filter(Boolean).length;
+  const sg = sStats(st);
+  const done = [a.sc > 0, !!b.all, c.n > 0 || c.obs > 0, e.n > 0 || !!e.sh || e.cn > 0, f.n > 0 || !!f.nw, sg.ans > 0].filter(Boolean).length;
   return {
     a: { avg: a.avg, sc: a.sc, na: a.na, naNo: a.naNo, hip: a.hip, weak: a.weak ? a.weak.n : null, els: a.els },
     b: { all: b.all, weak: b.weak.map((g) => g.n) },
     c: { y: c.y, n: c.n, tot: c.tot, team: c.team, obs: c.obs },
     e,
     f: { n: f.n, both: f.both, lead: f.lead.c ? f.lead.o : null, nw: f.nw },
+    s: {
+      ans: sg.ans,
+      stepDone: sg.stepDone,
+      stepProg: sg.stepProg,
+      stepN: sg.stepN,
+      pct: sg.pct,
+      next: sg.next ? sg.next.n : null,
+      progDone: sg.progDone,
+      progN: sg.progN,
+      progNa: sg.progNa,
+      toolUse: sg.toolUse,
+      toolN: sg.toolN,
+    },
     done,
   };
 }
@@ -223,7 +291,7 @@ export function tile(S: AppState): [string, string, string] {
   ];
 }
 
-export const SOURCE = "14장 — 부록 14.1·14.2, 표 14.1·14.2, 그림 14.3, p.348–355 (Spear·Newell)";
+export const SOURCE = "14장 — 부록 14.1·14.2·14.4, 표 14.1·14.2, 그림 14.3, p.348–355 (Spear·Newell)";
 
 /** 결과 내보내기(Markdown) 14장 부분 */
 export function md(S: AppState): string[] {
@@ -241,5 +309,9 @@ export function md(S: AppState): string[] {
   L.push("| D 결과 전달 4방법 | " + (c.e.sh ? c.e.sh.y + "/4" : "—") + " |");
   L.push("| E 측정 지표 균형 (Spear) | " + (c.f.n ? "지표 " + c.f.n + "개 · 양쪽 갖춘 축 " + c.f.both + "/5" : "—") + " |");
   L.push("| E Newell 문제점 해당 | " + (c.f.nw ? c.f.nw.y + "/" + c.f.nw.n : "—") + " |");
+  L.push("| F 평가 전략 로드맵 (부록 14.4) | " + (c.s.ans ? "단계 완료 " + c.s.stepDone + "/" + c.s.stepN + " · 진행 중 " + c.s.stepProg : "—") + " |");
+  if (c.s.ans && c.s.next) L.push("| · 다음 단계 | " + cell(c.s.next) + " |");
+  L.push("| F 고위험 통제 프로그램 검토 | " + (c.s.ans ? c.s.progDone + "/" + c.s.progN + " (해당 없음 " + c.s.progNa + ")" : "—") + " |");
+  L.push("| F 인적 성과 도구 사용 | " + (c.s.ans ? c.s.toolUse + "/" + c.s.toolN : "—") + " |");
   return L;
 }

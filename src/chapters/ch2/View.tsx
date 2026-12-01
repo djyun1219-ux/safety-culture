@@ -557,6 +557,7 @@ export default function Ch2View() {
           ["#ch2-f", "F NRC 9특성 (부록 2.1)"],
           ["#ch2-g", "G 격차분석 메모"],
           ["#ch2-r", "종합"],
+          ["#ch2-q", "복습 질문"],
         ]}
       >
         <p>

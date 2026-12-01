@@ -3,7 +3,7 @@
 import { useState, type CSSProperties } from "react";
 import { update, useAppState } from "@/lib/store";
 import { Bar, Bars, ModHead, Panel, Rx, SampleNote, Seg, SummaryTable, Tool, Two, Verdict, useToast } from "@/components/ui";
-import { ATTR, CUE_RULES, CYC14, NEWELL5, OBS5, P141, PLAN3, RATING, SHARE4, SHARP, SIX_SIGMA, SPEAR5 } from "./data";
+import { ATTR, CUE_RULES, CYC14, NEWELL5, OBS5, P141, PLAN3, RATING, SHARE4, SHARP, SIX_SIGMA, SPEAR5, STRAT, type StratKind } from "./data";
 import {
   A_N,
   A_OFF,
@@ -21,7 +21,10 @@ import {
   get,
   lv,
   norm,
+  S_N,
+  S_OFF,
   scores,
+  sStats,
   type Ch14State,
   type V,
 } from "./logic";
@@ -669,6 +672,118 @@ function Metrics() {
   );
 }
 
+/* ───────── F. 부록 14.4 평가·실행계획 전략 로드맵 ───────── */
+const S_OPTS: Record<StratKind, readonly (readonly [number | string, string])[]> = {
+  step: [
+    [2, "완료"],
+    [1, "진행 중"],
+    [0, "미착수"],
+  ],
+  prog: [
+    [2, "검토함"],
+    [1, "검토 중"],
+    [0, "미검토"],
+    ["NA", "해당 없음"],
+  ],
+  tool: [
+    [2, "쓰고 있음"],
+    [1, "도입 검토"],
+    [0, "안 씀"],
+  ],
+};
+const S_HEAD: Record<StratKind, string> = {
+  step: "이 단계의 활동을 어디까지 했나요?",
+  prog: "우리 기관에 해당하는 프로그램을 검토·관찰했나요?",
+  tool: "이 도구를 지금 쓰고 있나요?",
+};
+function Strategy() {
+  const st = get(useAppState());
+  const s = sStats(st);
+  const gi = Math.min(st.sg, STRAT.length - 1);
+  const g = STRAT[gi];
+  const picks = s.gs.map((x) => ({ n: x.n, k: x.k, done: x.ans }));
+  const steps = s.gs.filter((x) => x.kind === "step");
+  const setS = (idx: number, v: number | string) =>
+    up((d) => {
+      if (!d.s) d.s = [];
+      for (let k = 0; k < idx; k++) if (d.s[k] === undefined) d.s[k] = null;
+      d.s[idx] = v === "NA" ? "NA" : +v;
+    });
+  return (
+    <>
+      <GroupPick items={picks} cur={gi} onPick={(i) => up((d) => void (d.sg = i), true)} />
+      <Two>
+        <div>
+          <h4>
+            {g.n}{" "}
+            <span className="small muted">
+              {picks[gi].done}/{g.items.length}
+            </span>
+          </h4>
+          <p className="small muted" style={{ margin: "0 0 6px" }}>
+            {S_HEAD[g.kind]}
+          </p>
+          {g.items.map((q, j) => {
+            const idx = S_OFF[gi] + j;
+            return (
+              <div className="q" key={idx}>
+                <span className="t small">
+                  {j + 1}. {q}
+                </span>
+                <Seg name={g.n + " " + q} opts={S_OPTS[g.kind]} value={st.s[idx]} onChange={(v) => setS(idx, v)} />
+              </div>
+            );
+          })}
+          <p style={{ marginTop: 8, display: "flex", gap: 6 }}>
+            <button type="button" className="btn small" disabled={gi === 0} onClick={() => up((d) => void (d.sg = gi - 1), true)}>
+              ← 이전 묶음
+            </button>
+            <button type="button" className="btn small" disabled={gi === STRAT.length - 1} onClick={() => up((d) => void (d.sg = gi + 1), true)}>
+              다음 묶음 →
+            </button>
+          </p>
+        </div>
+        <Panel>
+          <h4>로드맵 진행</h4>
+          {!s.ans ? (
+            <p className="note">묶음을 골라 항목마다 진행 상태를 표시하세요.</p>
+          ) : (
+            <>
+              <Verdict level={lv(s.pct, 75, 40)}>
+                {"단계 완료 " + s.stepDone + "/" + s.stepN + " (" + Math.round(s.pct) + "%) · 진행 중 " + s.stepProg}
+              </Verdict>
+              <Bars>
+                {steps.map((x) => (
+                  <Bar key={x.n} label={x.n} pct={(x.done / x.k) * 100} warn={x.ans > 0 && x.done === 0} txt={x.done + "/" + x.k} />
+                ))}
+              </Bars>
+              {s.next && (
+                <p className="note">
+                  <b>다음 단계</b>: {s.next.n} — 남은 항목 {s.next.k - s.next.done}개. D의 실행계획 행으로 옮기세요.
+                </p>
+              )}
+              <p className="note">
+                <b>고위험 통제 프로그램</b>: 검토함 {s.progDone}/{s.progN}
+                {s.progNa ? " (해당 없음 " + s.progNa + ")" : ""} · <b>인적 성과 도구</b>: 쓰고 있음 {s.toolUse}/{s.toolN} (
+                {s.tools.map((t) => t.n.replace("도구 — ", "") + " " + t.use + "/" + t.k).join(" · ")})
+              </p>
+              <p className="note">
+                원서는 이 부록을 평가에 넣어야 할 활동의 개요로 제시하며(p.355) 점수 기준을 두지 않는다. 진행률(완료 ÷ 전체 단계 {s.stepN}항목, 답하지 않은
+                항목은 미완료)과 75%·40% 구간, 세 가지 상태 구분은 플랫폼 해석.
+              </p>
+            </>
+          )}
+        </Panel>
+      </Two>
+      <p className="small muted" style={{ marginTop: 8 }}>
+        원서 구성(전체 {S_N}항목): 1 조직 정보와 이력 → 2 전체 실행계획 수립 → 3 SMS 평가(ANSI Z10-2012 개요 기반) → 측정 → 처리 → SMS에서 쓸 수 있는
+        도구(DOE 인적 성과 도구, 2009). &apos;처리&apos;에는 조직이 통제 프로그램을 개발하거나 고치도록 돕는 일과 업종별 항목(정보가 쌓이는 대로 정함)도
+        들어 있다. 원서는 3의 첫 두 항목에서 OHSMS를 OHSAS로 적었다. 국내 기관은 프로그램 목록을 산업안전보건법상 의무와 대조해 읽으세요.
+      </p>
+    </>
+  );
+}
+
 /* ───────── 14장 종합 ───────── */
 function Summary() {
   const S = useAppState();
@@ -685,6 +800,11 @@ function Summary() {
       c.e.n ? (c.e.f3 === c.e.n ? "실행 가능" : "주인·기한 없는 조치") : "",
     ],
     ["E 측정 지표 균형", c.f.n ? "지표 " + c.f.n + " · 균형 축 " + c.f.both + "/5" : "—", c.f.n ? (c.f.n <= 1 ? "단일 지표" : c.f.both >= 5 ? "균형" : "후행 쏠림") : ""],
+    [
+      "F 평가 전략 로드맵",
+      c.s.ans ? "단계 " + c.s.stepDone + "/" + c.s.stepN + " · 프로그램 " + c.s.progDone + "/" + c.s.progN + " · 도구 " + c.s.toolUse + "/" + c.s.toolN : "—",
+      c.s.ans ? (c.s.pct >= 75 ? "마무리 단계" : c.s.pct >= 40 ? "진행 중" : "초기 단계") : "",
+    ],
   ];
   const rx: string[] = [];
   if (a.weak && a.avg != null && a.avg < 2) rx.push("가장 약한 요소 '" + a.weak + "'부터 실행계획에 넣는다 — 6가지 핵심 원칙에 초점을 두면 개선 가능성이 즉시 높아진다(표 14.1, p.347).");
@@ -696,6 +816,7 @@ function Summary() {
   if (c.e.n && c.e.ev < c.e.n) rx.push("격차마다 근거 단서를 남긴다 — 낮은 점수에 대한 저항에 대비한다(교훈 4, p.354).");
   if (c.e.sh && c.e.sh.y < 4) rx.push("결과 전달 4방법을 모두 쓴다 — 정보 공유가 없으면 직원의 참여가 인정받지 못한다(p.355).");
   if (c.f.n && c.f.both < 5) rx.push("재해율 같은 후행·결과 지표 옆에 선행·과정 지표를 둔다 — 단일 지표 의존은 문제다(Spear·Newell, p.353).");
+  if (c.s.ans && c.s.next) rx.push("부록 14.4 로드맵에서 아직 끝나지 않은 '" + c.s.next + "' 묶음의 활동을 실행계획에 넣는다 — 평가에 포함해야 할 활동의 개요다(p.355).");
   return (
     <>
       <SummaryTable rows={items} />
@@ -722,7 +843,9 @@ export default function Ch14View() {
           ["#ch14-c", "C 평가 준비·진행 점검 (표 14.2)"],
           ["#ch14-d", "D 결과 발표·실행계획·전달 (그림 14.3)"],
           ["#ch14-e", "E 측정 지표 균형 (p.353)"],
+          ["#ch14-f", "F 평가 전략 로드맵 (부록 14.4)"],
           ["#ch14-r", "종합"],
+          ["#ch14-q", "복습 질문"],
         ]}
       >
         <p>
@@ -731,7 +854,7 @@ export default function Ch14View() {
           (그림 14.3).
         </p>
         <p className="small muted">
-          부록 14.3 안전관리 인식 설문지는 저작권자가 변경과 다른 이용을 제한하고 있어 이 모듈에 넣지 않았습니다. 그래서 14장은 도구가 다섯 개입니다.
+          부록 14.3 안전관리 인식 설문지는 저작권자가 변경과 다른 이용을 제한하고 있어 이 모듈에 넣지 않았습니다.
         </p>
       </ModHead>
 
@@ -780,7 +903,16 @@ export default function Ch14View() {
         <Metrics />
       </Tool>
 
-      <Tool id="ch14-r" title="14장 종합: 안전관리시스템 평가 결과" src="A~E 결과를 한 장으로">
+      <Tool
+        id="ch14-f"
+        title="F. 평가·실행계획 전략 로드맵"
+        src="부록 14.4 안전관리시스템 평가 및 실행계획 전략 예시 · p.367–371 · 18묶음 157항목"
+        lead="평가 전체를 어떤 순서로 끌고 갈지 보여 주는 원서의 예시 전략입니다. 묶음을 골라 활동마다 진행 상태를 표시하면 어디까지 왔고 다음에 무엇을 할지 보입니다."
+      >
+        <Strategy />
+      </Tool>
+
+      <Tool id="ch14-r" title="14장 종합: 안전관리시스템 평가 결과" src="A~F 결과를 한 장으로">
         <Summary />
       </Tool>
     </>

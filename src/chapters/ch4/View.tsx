@@ -465,6 +465,7 @@ export default function Ch4View() {
           ["#ch4-c", "C 범위 이탈 점검"],
           ["#ch4-d", "D 목표·세부목표 SMART 점검 (표 4.1·4.2)"],
           ["#ch4-r", "종합"],
+          ["#ch4-q", "복습 질문"],
         ]}
       >
         <p>

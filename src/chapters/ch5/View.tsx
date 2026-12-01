@@ -450,6 +450,7 @@ export default function Ch5View() {
           ["#ch5-e", "E 참여·위험관리 이행 점검"],
           ["#ch5-f", "F PtD 계획 서식 (부록 5.1)"],
           ["#ch5-r", "종합"],
+          ["#ch5-q", "복습 질문"],
         ]}
       >
         <p>
