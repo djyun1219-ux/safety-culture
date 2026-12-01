@@ -75,10 +75,20 @@ export const get = (S: AppState): Ch14State => {
     mets: (o.mets || b.mets).map((m) => ({ ...m, ax: m.ax || [] })),
     nw: o.nw || b.nw,
     sg: o.sg ?? b.sg,
-    s: o.s || b.s,
+    // 0·1·2 숫자와 "NA"만 응답으로 받는다 (손으로 고친 백업의 다른 값은 미응답)
+    s: (Array.isArray(o.s) ? o.s : b.s).map((v) => (v === "NA" || v === 0 || v === 1 || v === 2 ? v : null)),
     sample: o.sample,
   };
 };
+
+/** 묶음 탭 번호를 0..n-1 정수로 맞춘다 (저장값이 음수·소수·문자여도 화면이 깨지지 않게) */
+export const tab = (v: unknown, n: number) => {
+  const i = Math.floor(Number(v));
+  return Number.isFinite(i) ? Math.max(0, Math.min(i, n - 1)) : 0;
+};
+/** 고위험 통제 프로그램 검토 현황 문구 — 모두 '해당 없음'이면 0/0 대신 그렇게 적는다 */
+export const progTxt = (done: number, n: number, na: number) =>
+  n ? done + "/" + n + (na ? " (해당 없음 " + na + ")" : "") : na ? "해당 프로그램 없음 (해당 없음 " + na + ")" : "—";
 
 export const lv = (p: number, good = 75, mid = 50): Level => (p >= good ? "good" : p >= mid ? "mid" : "bad");
 export type YN = { n: number; y: number; p: number };
@@ -311,7 +321,7 @@ export function md(S: AppState): string[] {
   L.push("| E Newell 문제점 해당 | " + (c.f.nw ? c.f.nw.y + "/" + c.f.nw.n : "—") + " |");
   L.push("| F 평가 전략 로드맵 (부록 14.4) | " + (c.s.ans ? "단계 완료 " + c.s.stepDone + "/" + c.s.stepN + " · 진행 중 " + c.s.stepProg : "—") + " |");
   if (c.s.ans && c.s.next) L.push("| · 다음 단계 | " + cell(c.s.next) + " |");
-  L.push("| F 고위험 통제 프로그램 검토 | " + (c.s.ans ? c.s.progDone + "/" + c.s.progN + " (해당 없음 " + c.s.progNa + ")" : "—") + " |");
+  L.push("| F 고위험 통제 프로그램 검토 | " + (c.s.ans ? progTxt(c.s.progDone, c.s.progN, c.s.progNa) : "—") + " |");
   L.push("| F 인적 성과 도구 사용 | " + (c.s.ans ? c.s.toolUse + "/" + c.s.toolN : "—") + " |");
   return L;
 }

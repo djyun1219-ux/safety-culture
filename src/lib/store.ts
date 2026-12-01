@@ -28,6 +28,19 @@ export function blankState(): AppState {
   return clone(BLANK) as AppState;
 }
 
+/**
+ * 앱이 나중에 보탠 필드를 예전 저장값·백업에 채운다. 그 장이 아직 예시 데이터(sample: true)면 예시 값으로,
+ * 사용자가 고친 장이면 빈 값으로 채워서 '예시 데이터' 안내와 화면 내용이 어긋나지 않게 한다.
+ */
+function fillMissing(o: AppState) {
+  for (const k of CHAPTERS) {
+    const cur = o[k];
+    if (!cur || typeof cur !== "object") continue;
+    const base = cur.sample === true ? SAMPLES[k] : BLANK[k];
+    for (const f of Object.keys(base || {})) if (cur[f] === undefined) cur[f] = clone(base[f]);
+  }
+}
+
 /** 원본 load(): 저장값이 있으면 쓰고, 빠진 장은 예시 데이터로 채운다. */
 function load(): AppState {
   try {
@@ -36,6 +49,7 @@ function load(): AppState {
       const o = JSON.parse(v);
       if (o && o.ch1) {
         for (const k of CHAPTERS) if (!o[k]) o[k] = clone(SAMPLES[k]);
+        fillMissing(o as AppState);
         return o as AppState;
       }
     }
@@ -103,6 +117,7 @@ export function update(ch: ChKey, fn: (draft: any) => void, opts?: { keepSample?
 export function replaceAll(next: AppState) {
   S = clone(next);
   for (const k of CHAPTERS) if (!S[k]) S[k] = clone(BLANK[k]);
+  fillMissing(S);
   save();
   emit();
 }

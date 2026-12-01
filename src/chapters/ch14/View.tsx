@@ -21,10 +21,12 @@ import {
   get,
   lv,
   norm,
+  progTxt,
   S_N,
   S_OFF,
   scores,
   sStats,
+  tab,
   type Ch14State,
   type V,
 } from "./logic";
@@ -95,7 +97,7 @@ const SC_OPTS = [
 function Sharp() {
   const st = get(useAppState());
   const s = aStats(st);
-  const gi = Math.min(st.ae, SHARP.length - 1);
+  const gi = tab(st.ae, SHARP.length);
   const g = SHARP[gi];
   const off = A_OFF[gi];
   const picks = SHARP.map((x, i) => ({ n: x.n, k: x.items.length, done: x.items.filter((_, j) => st.a[A_OFF[i] + j] != null).length }));
@@ -226,7 +228,7 @@ function Sharp() {
 function Attr() {
   const st = get(useAppState());
   const s = bStats(st);
-  const gi = Math.min(st.be, ATTR.length - 1);
+  const gi = tab(st.be, ATTR.length);
   const g = ATTR[gi];
   const picks = ATTR.map((x, i) => ({ n: x.n, k: x.items.length, done: x.items.filter((_, j) => st.b[B_OFF[i] + j] != null).length }));
   return (
@@ -274,7 +276,7 @@ function Attr() {
               </Bars>
               {s.weak.length > 0 && (
                 <p className="note">
-                  <b>약한 묶음</b>: {s.weak.map((x) => x.n + " " + Math.round(x.r!.p) + "%").join(" · ")} — E의 실행계획으로 옮기세요.
+                  <b>약한 묶음</b>: {s.weak.map((x) => x.n + " " + Math.round(x.r!.p) + "%").join(" · ")} — D의 실행계획으로 옮기세요.
                 </p>
               )}
               <p className="note">원서는 이 목록에 점수 기준을 두지 않는다. 충족률과 75%·50% 구간은 플랫폼 해석.</p>
@@ -699,7 +701,7 @@ const S_HEAD: Record<StratKind, string> = {
 function Strategy() {
   const st = get(useAppState());
   const s = sStats(st);
-  const gi = Math.min(st.sg, STRAT.length - 1);
+  const gi = tab(st.sg, STRAT.length);
   const g = STRAT[gi];
   const picks = s.gs.map((x) => ({ n: x.n, k: x.k, done: x.ans }));
   const steps = s.gs.filter((x) => x.kind === "step");
@@ -717,7 +719,7 @@ function Strategy() {
           <h4>
             {g.n}{" "}
             <span className="small muted">
-              {picks[gi].done}/{g.items.length}
+              응답 {picks[gi].done}/{g.items.length}
             </span>
           </h4>
           <p className="small muted" style={{ margin: "0 0 6px" }}>
@@ -763,8 +765,8 @@ function Strategy() {
                 </p>
               )}
               <p className="note">
-                <b>고위험 통제 프로그램</b>: 검토함 {s.progDone}/{s.progN}
-                {s.progNa ? " (해당 없음 " + s.progNa + ")" : ""} · <b>인적 성과 도구</b>: 쓰고 있음 {s.toolUse}/{s.toolN} (
+                <b>고위험 통제 프로그램</b>: {s.progN ? "검토함 " : ""}
+                {progTxt(s.progDone, s.progN, s.progNa)} · <b>인적 성과 도구</b>: 쓰고 있음 {s.toolUse}/{s.toolN} (
                 {s.tools.map((t) => t.n.replace("도구 — ", "") + " " + t.use + "/" + t.k).join(" · ")})
               </p>
               <p className="note">
@@ -802,7 +804,7 @@ function Summary() {
     ["E 측정 지표 균형", c.f.n ? "지표 " + c.f.n + " · 균형 축 " + c.f.both + "/5" : "—", c.f.n ? (c.f.n <= 1 ? "단일 지표" : c.f.both >= 5 ? "균형" : "후행 쏠림") : ""],
     [
       "F 평가 전략 로드맵",
-      c.s.ans ? "단계 " + c.s.stepDone + "/" + c.s.stepN + " · 프로그램 " + c.s.progDone + "/" + c.s.progN + " · 도구 " + c.s.toolUse + "/" + c.s.toolN : "—",
+      c.s.ans ? "단계 " + c.s.stepDone + "/" + c.s.stepN + " · 프로그램 " + (c.s.progN ? c.s.progDone + "/" + c.s.progN : "해당 없음") + " · 도구 " + c.s.toolUse + "/" + c.s.toolN : "—",
       c.s.ans ? (c.s.pct >= 75 ? "마무리 단계" : c.s.pct >= 40 ? "진행 중" : "초기 단계") : "",
     ],
   ];
@@ -907,7 +909,7 @@ export default function Ch14View() {
         id="ch14-f"
         title="F. 평가·실행계획 전략 로드맵"
         src="부록 14.4 안전관리시스템 평가 및 실행계획 전략 예시 · p.367–371 · 18묶음 157항목"
-        lead="평가 전체를 어떤 순서로 끌고 갈지 보여 주는 원서의 예시 전략입니다. 묶음을 골라 활동마다 진행 상태를 표시하면 어디까지 왔고 다음에 무엇을 할지 보입니다."
+        lead="평가 전체를 어떤 순서로 끌고 갈지 보여 주는 원서의 예시 전략입니다. 묶음을 골라 활동마다 진행 상태를 표시하면 어디까지 왔고 다음에 무엇을 할지 보입니다. 버튼의 숫자는 묶음별 응답 수이고 완료한 수는 오른쪽 막대에 나옵니다."
       >
         <Strategy />
       </Tool>

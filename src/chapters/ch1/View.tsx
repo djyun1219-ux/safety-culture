@@ -406,19 +406,19 @@ function Onboarding() {
 /* ───────── F. 표 1.4 정보원 점검 (이 앱에서 보탠 도구) ───────── */
 function Sources() {
   const st = get(useAppState());
-  const src = st.src || [];
-  const memo = st.srcMemo || [];
+  const src = Array.isArray(st.src) ? st.src : [];
+  const memo = (Array.isArray(st.srcMemo) ? st.srcMemo : []).map((m) => (typeof m === "string" ? m : ""));
   const s = srcStats(st);
   const pct = s.pct ?? 0;
   const setV = (i: number, v: number) =>
     up((d) => {
-      if (!d.src) d.src = [];
+      if (!Array.isArray(d.src)) d.src = [];
       for (let k = 0; k < i; k++) if (d.src[k] === undefined) d.src[k] = null;
       d.src[i] = v;
     });
   const setM = (i: number, v: string) =>
     up((d) => {
-      if (!d.srcMemo) d.srcMemo = [];
+      if (!Array.isArray(d.srcMemo)) d.srcMemo = [];
       for (let k = 0; k < i; k++) if (typeof d.srcMemo[k] !== "string") d.srcMemo[k] = "";
       d.srcMemo[i] = v;
     });

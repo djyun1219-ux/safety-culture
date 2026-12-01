@@ -52,7 +52,9 @@ export function onbPct(o: (number | null)[]) {
 
 /** F 정보원 점검: 확인한 정보원 수와 안전 가시성(합계 ÷ 확인한 수 × 2) — 가시성 계산은 플랫폼 해석 */
 export function srcStats(st: Ch1State) {
-  const a = SOURCES14.map((_, i) => (st.src || [])[i]).map((v) => (v == null ? null : v));
+  const raw: unknown[] = Array.isArray(st.src) ? st.src : [];
+  // 0·1·2 숫자만 응답으로 센다 (손으로 고친 백업의 문자열·범위 밖 값은 미확인으로 본다)
+  const a = SOURCES14.map((_, i) => (raw[i] === 0 || raw[i] === 1 || raw[i] === 2 ? (raw[i] as number) : null));
   const ans = answered(a);
   return { n: ans.length, k: SOURCES14.length, pct: ans.length ? (sum(ans) / (ans.length * 2)) * 100 : null, none: a.flatMap((v, i) => (v === 0 ? [SOURCES14[i][0]] : [])) };
 }
@@ -97,8 +99,9 @@ export function md(S: AppState): string[] {
   L.push("| E 온보딩 성격 | " + (c.op == null ? "—" : Math.round(c.op) + "%") + " |");
   L.push("| F 정보원 점검 (표 1.4) | " + (c.sr.pct == null ? "—" : "확인 " + c.sr.n + "/" + c.sr.k + " · 안전 가시성 " + Math.round(c.sr.pct) + "%") + " |");
   SOURCES14.forEach((x, i) => {
-    const v = (st.src || [])[i];
-    const m = ((st.srcMemo || [])[i] || "").trim();
+    const v = Array.isArray(st.src) ? st.src[i] : null;
+    const m0 = Array.isArray(st.srcMemo) ? st.srcMemo[i] : "";
+    const m = typeof m0 === "string" ? m0.trim() : "";
     if (v == null && !m) return;
     const w = SRC_OPTS.find((o) => o[0] === v);
     L.push("| · " + x[0] + " | " + (w ? w[1] : "미확인") + (m ? " — " + m.replace(/\|/g, "/").replace(/\n/g, " ") : "") + " |");
