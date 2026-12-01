@@ -3,7 +3,7 @@
 import { useState, type CSSProperties } from "react";
 import { update, useAppState } from "@/lib/store";
 import { Bar, Bars, ModHead, Panel, Rx, SampleNote, Seg, SummaryTable, Tool, Two, Verdict, useToast } from "@/components/ui";
-import { AREAS, ATTR, CUE_RULES, CYC14, NEWELL5, OBS5, P141, PLAN3, RATING, RCOLS, RGROUPS, SHARE4, SHARP, SIX_SIGMA, SPEAR5 } from "./data";
+import { ATTR, CUE_RULES, CYC14, NEWELL5, OBS5, P141, PLAN3, RATING, SHARE4, SHARP, SIX_SIGMA, SPEAR5 } from "./data";
 import {
   A_N,
   A_OFF,
@@ -15,10 +15,6 @@ import {
   bStats,
   cStats,
   cycPos,
-  dCols,
-  dGap,
-  dPos,
-  D_TOTAL,
   eStats,
   fStats,
   full3,
@@ -199,7 +195,7 @@ function Sharp() {
               </Bars>
               {s.weak && (
                 <p className="note">
-                  <b>가장 약한 요소</b>: {s.weak.n} ({s.weak.avg!.toFixed(2)}) — 실행계획(E)의 첫 행 후보입니다.
+                  <b>가장 약한 요소</b>: {s.weak.n} ({s.weak.avg!.toFixed(2)}) — 실행계획(D)의 첫 행 후보입니다.
                 </p>
               )}
               {s.naNo > 0 && (
@@ -380,153 +376,7 @@ function Prep() {
   );
 }
 
-/* ───────── D. 부록 14.3 인식 설문 집계 계산기 ───────── */
-function Calc() {
-  const st = get(useAppState());
-  const g = Math.min(st.dg, RGROUPS.length - 1);
-  const cols = dCols(st, g);
-  const tot = cols.reduce((x, y) => x + y, 0);
-  const resp = st.resp[g];
-  const expect = resp ? resp * D_TOTAL : null;
-  const gap = dGap(st);
-  const picks = RGROUPS.map((n, i) => ({ n, k: AREAS.length, done: AREAS.filter((_, a) => (st.cnt[i]?.[a] || []).some((v) => v != null && v > 0)).length }));
-  const setCnt = (a: number, c: number, v: number | null) =>
-    up((d) => {
-      if (!d.cnt) d.cnt = [];
-      for (let i = 0; i <= g; i++) if (!d.cnt[i]) d.cnt[i] = [];
-      if (!d.cnt[g][a]) d.cnt[g][a] = [];
-      d.cnt[g][a][c] = v;
-    });
-  return (
-    <>
-      <GroupPick items={picks} cur={g} onPick={(i) => up((d) => void (d.dg = i), true)} />
-      <div className="q" style={{ maxWidth: 420 }}>
-        <span className="t small">
-          <b>{RGROUPS[g]}</b> 응답자 수
-        </span>
-        <input
-          type="number"
-          min={0}
-          aria-label="응답자 수"
-          style={{ ...fieldStyle, width: 90 }}
-          value={resp ?? ""}
-          onChange={(e) =>
-            up((d) => {
-              if (!d.resp) d.resp = [];
-              d.resp[g] = e.target.value === "" ? null : Math.max(0, +e.target.value);
-            })
-          }
-        />
-      </div>
-      <div className="tbl">
-        <table>
-          <thead>
-            <tr>
-              <th>영역 (문항 수)</th>
-              {RCOLS.map((c) => (
-                <th key={c} className="small">
-                  {c}
-                </th>
-              ))}
-              <th>합계</th>
-            </tr>
-          </thead>
-          <tbody>
-            {AREAS.map((ar, a) => {
-              const row = st.cnt[g]?.[a] || [];
-              const rs = RCOLS.reduce((s, _, c) => s + (row[c] ?? 0), 0);
-              const ex = resp ? resp * ar.k : null;
-              return (
-                <tr key={ar.n}>
-                  <td>
-                    {ar.n} <span className="muted small">({ar.k})</span>
-                  </td>
-                  {RCOLS.map((cn, c) => (
-                    <td key={c}>
-                      <input
-                        type="number"
-                        min={0}
-                        aria-label={ar.n + " " + cn}
-                        style={{ ...fieldStyle, width: 64, padding: "4px 6px" }}
-                        value={row[c] ?? ""}
-                        onChange={(e) => setCnt(a, c, e.target.value === "" ? null : Math.max(0, +e.target.value))}
-                      />
-                    </td>
-                  ))}
-                  <td className="mono" style={ex != null && rs !== ex ? warnNote : undefined}>
-                    {rs}
-                    {ex != null ? "/" + ex : ""}
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      </div>
-      <Two>
-        <Panel>
-          <h4>{RGROUPS[g]} — 응답 열별 비율</h4>
-          {!tot ? (
-            <p className="note">영역별로 각 응답 열의 체크 수를 넣으세요.</p>
-          ) : (
-            <>
-              <Verdict level={expect != null && tot !== expect ? "mid" : "good"}>
-                {"체크 합계 " + tot + (expect != null ? " / 기대 " + expect + " (" + D_TOTAL + "문항 × " + resp + "명)" : "")}
-              </Verdict>
-              <Bars>
-                {RCOLS.map((c, i) => (
-                  <Bar key={c} label={c} pct={(cols[i] / tot) * 100} warn={i === 1 || i === 2 ? cols[i] / tot > 0.25 : false} txt={Math.round((cols[i] / tot) * 100) + "%"} />
-                ))}
-              </Bars>
-              <p className="note">
-                원서 안내(p.366–367): 열마다 체크 수를 더하고(응답자 1명이면 합계 {D_TOTAL}) 백분율로 바꾼다. 여러 명이면 n ÷ ({D_TOTAL} × 응답자 수).
-              </p>
-            </>
-          )}
-        </Panel>
-        <Panel>
-          <h4>관리자 측 – 직원 인식 격차</h4>
-          {!gap.max ? (
-            <p className="note">관리자(라인 관리자·스태프 관리자)와 직원 집단을 모두 넣으면 영역별 차이가 나옵니다.</p>
-          ) : (
-            <>
-              <Verdict level={Math.abs(gap.max.gap!) >= 20 ? "bad" : Math.abs(gap.max.gap!) >= 10 ? "mid" : "good"}>
-                {"최대 격차 " + gap.max.n + " " + (gap.max.gap! > 0 ? "+" : "") + Math.round(gap.max.gap!) + "%p"}
-              </Verdict>
-              <Bars>
-                {gap.rows.map((r) => (
-                  <Bar
-                    key={r.n}
-                    label={r.n}
-                    pct={r.gap == null ? 0 : Math.min(100, Math.abs(r.gap) * 2)}
-                    warn={r.gap != null && Math.abs(r.gap) >= 20}
-                    txt={r.gap == null ? "—" : Math.round(r.mp!) + "% vs " + Math.round(r.ep!) + "%"}
-                  />
-                ))}
-              </Bars>
-              <p className="note">
-                값은 영역별 &apos;대체로(Usually) + 항상(Always)&apos; 비율(모름 제외)입니다. 이 두 열을 긍정 응답으로 묶은 것,
-                관리자 측(라인 관리자·스태프 관리자 합산)과 직원의 차이, 20%p·10%p 구간은 모두 플랫폼 해석입니다. 원서: 이 설문은 경영진과 직원 사이의 의견
-                차이를 찾는 데 쓰였다(p.352).
-              </p>
-              <p className="small muted">
-                {RGROUPS.map((n, i) => n + " " + AREAS.map((_, a) => dPos(st, i, a)).filter((v) => v != null).length + "/6영역").join(" · ")}
-              </p>
-            </>
-          )}
-        </Panel>
-      </Two>
-      <p className="small muted" style={{ marginTop: 8 }}>
-        저작권: 부록 14.3 설문지(Lapidus &amp; Waite, © 1995–2013)는 변경 없이 전체를 비영리 목적으로 복제할 때만 허락 없이 쓸 수 있고, 수정·다른
-        이용은 서면 승인이 필요하다. 그래서 이 화면은 문항·응답 서식을 다시 만들지 않고 영역 이름과 체크 수 집계만 둔다. 실제 조사에는 원본
-        설문지(pp.364–367)를 그대로 쓰세요. 응답 열 이름과 응답자 집단은 원서 pp.364–365로 확인했다: 라인 관리자는 운영·생산처럼 조직의 주 기능을 맡은
-        관리자·감독자, 스태프 관리자는 인사·재무·구매 같은 지원 부서의 관리자, 비면제직 직원은 일선 직원과 경영진이 아닌 감독 담당 직원이다.
-      </p>
-    </>
-  );
-}
-
-/* ───────── E. 결과 발표·실행계획·결과 전달 ───────── */
+/* ───────── D. 결과 발표·실행계획·결과 전달 ───────── */
 function Report() {
   const st = get(useAppState());
   const toast = useToast();
@@ -699,7 +549,7 @@ function Report() {
   );
 }
 
-/* ───────── F. 측정 지표 균형 ───────── */
+/* ───────── E. 측정 지표 균형 ───────── */
 function Metrics() {
   const st = get(useAppState());
   const toast = useToast();
@@ -830,23 +680,17 @@ function Summary() {
     ["B 우수 특성 131", c.b.all ? c.b.all.y + "/" + c.b.all.n + " (" + Math.round(c.b.all.p) + "%)" : "—", c.b.all ? (c.b.all.p >= 75 ? "양호" : c.b.all.p >= 50 ? "보완" : "취약") : ""],
     ["C 평가 준비·진행", c.c.n ? c.c.y + "/" + c.c.tot + " · 팀 " + c.c.team + "/5" : "—", c.c.n ? (c.c.y / c.c.tot >= 0.75 ? "준비됨" : "빠진 단계") : ""],
     [
-      "D 인식 설문 집계",
-      c.d.max ? c.d.max.n + " " + Math.round(c.d.max.gap!) + "%p" : c.d.groups ? c.d.groups + "개 집단 입력" : "—",
-      c.d.max ? (Math.abs(c.d.max.gap!) >= 20 ? "인식 격차 큼" : Math.abs(c.d.max.gap!) >= 10 ? "일부 격차" : "인식 일치") : "",
-    ],
-    [
-      "E 결과·실행계획·전달",
+      "D 결과·실행계획·전달",
       (c.e.cn ? "단계 " + c.e.pos + "/" + CYC14.length : "—") + " · 3요소 " + (c.e.n ? c.e.f3 + "/" + c.e.n : "—") + " · 전달 " + (c.e.sh ? c.e.sh.y + "/4" : "—"),
       c.e.n ? (c.e.f3 === c.e.n ? "실행 가능" : "주인·기한 없는 조치") : "",
     ],
-    ["F 측정 지표 균형", c.f.n ? "지표 " + c.f.n + " · 균형 축 " + c.f.both + "/5" : "—", c.f.n ? (c.f.n <= 1 ? "단일 지표" : c.f.both >= 5 ? "균형" : "후행 쏠림") : ""],
+    ["E 측정 지표 균형", c.f.n ? "지표 " + c.f.n + " · 균형 축 " + c.f.both + "/5" : "—", c.f.n ? (c.f.n <= 1 ? "단일 지표" : c.f.both >= 5 ? "균형" : "후행 쏠림") : ""],
   ];
   const rx: string[] = [];
   if (a.weak && a.avg != null && a.avg < 2) rx.push("가장 약한 요소 '" + a.weak + "'부터 실행계획에 넣는다 — 6가지 핵심 원칙에 초점을 두면 개선 가능성이 즉시 높아진다(표 14.1, p.347).");
   if (a.naNo) rx.push("사유 없는 NA " + a.naNo + "건에 이유를 적는다(부록 14.1 지침, p.357).");
-  if (c.b.weak.length && c.b.all && c.b.all.p < 75) rx.push("부록 14.2의 약한 묶음(" + c.b.weak.join(", ") + ")을 E 실행계획 행으로 옮긴다.");
+  if (c.b.weak.length && c.b.all && c.b.all.p < 75) rx.push("부록 14.2의 약한 묶음(" + c.b.weak.join(", ") + ")을 D 실행계획 행으로 옮긴다.");
   if (c.c.n && c.c.team < 3) rx.push("평가팀을 표 14.2의 다섯 유형으로 넓힌다 — 다른 사업장 관리자·시간제 근로자처럼 새 시각을 가진 사람이 가장 좋은 평가자다(p.349·351).");
-  if (c.d.max && Math.abs(c.d.max.gap!) >= 10) rx.push("관리자 측과 직원의 인식 차이가 큰 영역(" + c.d.max.n + ")을 면담·현장 관찰로 확인한다(부록 14.3, p.352).");
   if (st.tp === 0) rx.push("제3자 평가로 자체평가를 검증한다 — 익숙함이 만드는 사각지대와 표류를 찾는다(그림 14.3, p.351).");
   if (c.e.n && c.e.f3 < c.e.n) rx.push("모든 조치에 책임자와 완료 예정일을 붙인다 — 실행계획에는 구체적 조치·책임 소재·예상 완료 일정을 명시해야 한다(p.355).");
   if (c.e.n && c.e.ev < c.e.n) rx.push("격차마다 근거 단서를 남긴다 — 낮은 점수에 대한 저항에 대비한다(교훈 4, p.354).");
@@ -876,9 +720,8 @@ export default function Ch14View() {
           ["#ch14-a", "A SMS 평가 워크시트 (부록 14.1)"],
           ["#ch14-b", "B 우수 특성 체크리스트 (부록 14.2)"],
           ["#ch14-c", "C 평가 준비·진행 점검 (표 14.2)"],
-          ["#ch14-d", "D 인식 설문 집계 계산기 (부록 14.3)"],
-          ["#ch14-e", "E 결과 발표·실행계획·전달 (그림 14.3)"],
-          ["#ch14-f", "F 측정 지표 균형 (p.353)"],
+          ["#ch14-d", "D 결과 발표·실행계획·전달 (그림 14.3)"],
+          ["#ch14-e", "E 측정 지표 균형 (p.353)"],
           ["#ch14-r", "종합"],
         ]}
       >
@@ -886,6 +729,9 @@ export default function Ch14View() {
           14장의 명제: 평가는 SMS가 문서로 있는지가 아니라 일상 활동에 통합되어 <b>기능하는지</b> 비추는 거울이다. 표 14.1의 6가지 기본 핵심 원칙을
           기준으로 삼고, 자체평가·제3자 평가, 다양한 팀, 사전 평가·개회 회의·면담을 거쳐 <b>실행계획과 전 직원 공유</b>로 끝나며 다시 순환한다
           (그림 14.3).
+        </p>
+        <p className="small muted">
+          부록 14.3 안전관리 인식 설문지는 저작권자가 변경과 다른 이용을 제한하고 있어 이 모듈에 넣지 않았습니다. 그래서 14장은 도구가 다섯 개입니다.
         </p>
       </ModHead>
 
@@ -901,7 +747,7 @@ export default function Ch14View() {
       <Tool
         id="ch14-b"
         title="B. SMS 속성 — 우수 특성 체크리스트"
-        src="부록 14.2 (Oregon OSHA '58가지 우수 특성') · 노트 구조 18묶음 131문항 · p.360–363"
+        src="부록 14.2 (Oregon OSHA '58가지 우수 특성') · 18묶음 131문항 · p.360–363"
         lead="묶음을 골라 우리 기관에 갖춰진 특성에 예/아니오를 표시하세요. 버튼의 숫자는 묶음별 응답 수입니다."
       >
         <Attr />
@@ -918,16 +764,7 @@ export default function Ch14View() {
 
       <Tool
         id="ch14-d"
-        title="D. 인식 설문 집계 계산기"
-        src="부록 14.3 안전관리 인식 설문지 (Lapidus & Waite) · 36문항 6영역 · 응답자 집단 3 · p.364–367"
-        lead="원본 설문지로 조사한 뒤, 응답자 집단별로 영역마다 각 응답 열의 체크 수를 넣으세요. 열별 백분율과 관리자 측–직원 인식 차이가 계산됩니다."
-      >
-        <Calc />
-      </Tool>
-
-      <Tool
-        id="ch14-e"
-        title="E. 결과 발표·실행계획·결과 전달"
+        title="D. 결과 발표·실행계획·결과 전달"
         src="그림 14.3 p.350 · 표 14.1 6원칙 p.347 · 실행계획 3요소·전달 4방법 p.355 · 교훈 4 p.354"
         lead="평가가 순환의 어디까지 왔는지 표시하고, 확인된 격차를 구체적 조치·책임자·완료 예정일이 있는 실행계획으로 바꾸세요."
       >
@@ -935,15 +772,15 @@ export default function Ch14View() {
       </Tool>
 
       <Tool
-        id="ch14-f"
-        title="F. 측정 지표 균형 점검"
+        id="ch14-e"
+        title="E. 측정 지표 균형 점검"
         src="Spear (2010) 다섯 축 · 현재 측정 지표의 문제점 (Newell, 2001) · p.353"
         lead="지금 보고하는 안전 성과 지표를 다섯 축(시점·지향·기반·위치·형태)으로 분류하면 한쪽으로 쏠렸는지 보입니다."
       >
         <Metrics />
       </Tool>
 
-      <Tool id="ch14-r" title="14장 종합: 안전관리시스템 평가 결과" src="A~F 결과를 한 장으로">
+      <Tool id="ch14-r" title="14장 종합: 안전관리시스템 평가 결과" src="A~E 결과를 한 장으로">
         <Summary />
       </Tool>
     </>

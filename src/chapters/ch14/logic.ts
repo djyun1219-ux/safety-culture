@@ -1,15 +1,15 @@
 /** 14장 안전관리시스템 평가 — 점수 계산·대시보드 타일·내보내기 (React 없음) */
 import type { AppState } from "@/lib/store";
 import { cell, type Level } from "@/lib/util";
-import { ACT4, AREAS, ATTR, CYC14, INTV4, NEWELL5, OPEN6, PRE8, RCOLS, RGROUPS, SHARE4, SHARP, SPEAR5, TEAM5 } from "./data";
+import { ACT4, ATTR, CYC14, INTV4, NEWELL5, OPEN6, PRE8, SHARE4, SHARP, SPEAR5, TEAM5 } from "./data";
 import { BLANK } from "./sample";
 
 export type V = number | null;
 /** 부록 14.1 등급 0·1·2·3 또는 NA */
 export type Sc = number | "NA" | null;
-/** E: 실행계획 1행. p = 표 14.1 원칙 인덱스 */
+/** D: 실행계획 1행. p = 표 14.1 원칙 인덱스 */
 export type ActRow = { gap: string; ev: string; act: string; who: string; due: string; p: number | null };
-/** F: 지표 1개. ax[i] = SPEAR5[i]의 0 한쪽 · 1 다른 쪽 */
+/** E: 지표 1개. ax[i] = SPEAR5[i]의 0 한쪽 · 1 다른 쪽 */
 export type Metric = { n: string; ax: V[] };
 
 export type Ch14State = {
@@ -29,12 +29,6 @@ export type Ch14State = {
   open: V[];
   av: V[];
   intv: V[];
-  /** D 응답자 집단 탭 (화면 전환용) */
-  dg: number;
-  /** D 집단별 응답자 수 */
-  resp: V[];
-  /** D [집단][영역][응답 열] 체크 수 */
-  cnt: V[][][];
   cyc: V[];
   /** 제3자 평가로 자체평가를 검증했나 */
   tp: V;
@@ -70,9 +64,6 @@ export const get = (S: AppState): Ch14State => {
     open: o.open || b.open,
     av: o.av || b.av,
     intv: o.intv || b.intv,
-    dg: o.dg ?? b.dg,
-    resp: o.resp || b.resp,
-    cnt: o.cnt || b.cnt,
     cyc: o.cyc || b.cyc,
     tp: o.tp ?? b.tp,
     acts: o.acts || b.acts,
@@ -170,42 +161,7 @@ export function cStats(st: Ch14State) {
   return { parts, y, n, tot, obs, team: parts[0].r ? parts[0].r.y : 0 };
 }
 
-/* ───────── D. 부록 14.3 집계 ───────── */
-export const D_TOTAL = AREAS.reduce((s, a) => s + a.k, 0);
-const num = (v: V | undefined) => (v != null && v > 0 ? v : 0);
-/** 집단 g의 응답 열별 합계 */
-export function dCols(st: Ch14State, g: number): number[] {
-  return RCOLS.map((_, c) => AREAS.reduce((s, _a, a) => s + num(st.cnt[g]?.[a]?.[c]), 0));
-}
-/** 영역 a의 '대체로 + 항상' 비율 (모름 제외) — 플랫폼 해석 */
-export function dPos(st: Ch14State, g: number, a: number): number | null {
-  const r = st.cnt[g]?.[a] || [];
-  const ans = RCOLS.reduce((s, _, c) => s + (c === 0 ? 0 : num(r[c])), 0);
-  return ans ? ((num(r[4]) + num(r[5])) / ans) * 100 : null;
-}
-/** 관리자 측(집단 0·1 합산) − 직원(집단 2) 영역별 차이(%p) */
-export function dGap(st: Ch14State) {
-  const rows = AREAS.map((ar, a) => {
-    const m = [0, 1].reduce(
-      (s, g) => {
-        const r = st.cnt[g]?.[a] || [];
-        s.ans += RCOLS.reduce((x, _, c) => x + (c === 0 ? 0 : num(r[c])), 0);
-        s.pos += num(r[4]) + num(r[5]);
-        return s;
-      },
-      { ans: 0, pos: 0 },
-    );
-    const mp = m.ans ? (m.pos / m.ans) * 100 : null;
-    const ep = dPos(st, 2, a);
-    return { n: ar.n, mp, ep, gap: mp != null && ep != null ? mp - ep : null };
-  });
-  const gs = rows.filter((r) => r.gap != null);
-  const max = gs.length ? gs.reduce((x, r) => (Math.abs(r.gap!) > Math.abs(x.gap!) ? r : x)) : null;
-  return { rows, max };
-}
-export const dGroupsDone = (st: Ch14State) => RGROUPS.filter((_, g) => dCols(st, g).some((v) => v > 0)).length;
-
-/* ───────── E. 순환·실행계획·전달 ───────── */
+/* ───────── D. 순환·실행계획·전달 ───────── */
 export function cycPos(st: Ch14State): number {
   for (let i = 0; i < CYC14.length; i++) if (st.cyc[i] !== 1) return i;
   return CYC14.length;
@@ -220,7 +176,7 @@ export function eStats(st: Ch14State) {
   return { n, f3, ev, sh, pos: cycPos(st), cn };
 }
 
-/* ───────── F. 지표 균형 ───────── */
+/* ───────── E. 지표 균형 ───────── */
 export function fStats(st: Ch14State) {
   const n = st.mets.length;
   const axes = SPEAR5.map((ax, i) => {
@@ -238,16 +194,13 @@ export function scores(S: AppState) {
   const a = aStats(st);
   const b = bStats(st);
   const c = cStats(st);
-  const dg = dGroupsDone(st);
-  const d = dGap(st);
   const e = eStats(st);
   const f = fStats(st);
-  const done = [a.sc > 0, !!b.all, c.n > 0 || c.obs > 0, dg > 0, e.n > 0 || !!e.sh || e.cn > 0, f.n > 0 || !!f.nw].filter(Boolean).length;
+  const done = [a.sc > 0, !!b.all, c.n > 0 || c.obs > 0, e.n > 0 || !!e.sh || e.cn > 0, f.n > 0 || !!f.nw].filter(Boolean).length;
   return {
     a: { avg: a.avg, sc: a.sc, na: a.na, naNo: a.naNo, hip: a.hip, weak: a.weak ? a.weak.n : null, els: a.els },
     b: { all: b.all, weak: b.weak.map((g) => g.n) },
     c: { y: c.y, n: c.n, tot: c.tot, team: c.team, obs: c.obs },
-    d: { groups: dg, max: d.max },
     e,
     f: { n: f.n, both: f.both, lead: f.lead.c ? f.lead.o : null, nw: f.nw },
     done,
@@ -270,7 +223,7 @@ export function tile(S: AppState): [string, string, string] {
   ];
 }
 
-export const SOURCE = "14장 — 부록 14.1·14.2·14.3, 표 14.1·14.2, 그림 14.3, p.348–355 (Spear·Newell)";
+export const SOURCE = "14장 — 부록 14.1·14.2, 표 14.1·14.2, 그림 14.3, p.348–355 (Spear·Newell)";
 
 /** 결과 내보내기(Markdown) 14장 부분 */
 export function md(S: AppState): string[] {
@@ -282,13 +235,11 @@ export function md(S: AppState): string[] {
   L.push("| B 우수 특성 (부록 14.2) | " + (c.b.all ? c.b.all.y + "/" + c.b.all.n + " (" + Math.round(c.b.all.p) + "%)" : "—") + " |");
   if (c.b.weak.length) L.push("| · 약한 묶음 | " + cell(c.b.weak.join(", ")) + " |");
   L.push("| C 평가 준비·진행 | " + (c.c.n ? c.c.y + "/" + c.c.tot + " · 팀 " + c.c.team + "/5 유형" : "—") + " |");
-  const mx = c.d.max;
-  L.push("| D 인식 설문 집계 (부록 14.3) | " + (c.d.groups ? c.d.groups + "개 집단 · 최대 격차 " + (mx ? mx.n + " " + Math.round(mx.gap!) + "%p" : "—") : "—") + " |");
-  L.push("| E 평가 순환 위치 (그림 14.3) | " + (c.e.cn ? c.e.pos + "/" + CYC14.length : "—") + " |");
-  L.push("| E 실행계획 3요소 | " + (c.e.n ? c.e.f3 + "/" + c.e.n + " · 근거 " + c.e.ev + "/" + c.e.n : "—") + " |");
+  L.push("| D 평가 순환 위치 (그림 14.3) | " + (c.e.cn ? c.e.pos + "/" + CYC14.length : "—") + " |");
+  L.push("| D 실행계획 3요소 | " + (c.e.n ? c.e.f3 + "/" + c.e.n + " · 근거 " + c.e.ev + "/" + c.e.n : "—") + " |");
   st.acts.forEach((r) => L.push("| · " + cell(r.act || r.gap) + " | " + cell(r.who || "책임자 미정") + " · " + cell(r.due || "기한 미정") + " |"));
-  L.push("| E 결과 전달 4방법 | " + (c.e.sh ? c.e.sh.y + "/4" : "—") + " |");
-  L.push("| F 측정 지표 균형 (Spear) | " + (c.f.n ? "지표 " + c.f.n + "개 · 양쪽 갖춘 축 " + c.f.both + "/5" : "—") + " |");
-  L.push("| F Newell 문제점 해당 | " + (c.f.nw ? c.f.nw.y + "/" + c.f.nw.n : "—") + " |");
+  L.push("| D 결과 전달 4방법 | " + (c.e.sh ? c.e.sh.y + "/4" : "—") + " |");
+  L.push("| E 측정 지표 균형 (Spear) | " + (c.f.n ? "지표 " + c.f.n + "개 · 양쪽 갖춘 축 " + c.f.both + "/5" : "—") + " |");
+  L.push("| E Newell 문제점 해당 | " + (c.f.nw ? c.f.nw.y + "/" + c.f.nw.n : "—") + " |");
   return L;
 }

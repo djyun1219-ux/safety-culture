@@ -414,51 +414,6 @@ export const INTV4: string[] = [
  "현장 일대일 비공식 면담 — 소그룹 피드백 검증 (p.354)"
 ];
 
-/** 부록 14.3 응답자 집단 3 (조직에 맞게 분류를 바꿀 수 있다) · p.364 */
-export const RGROUPS: string[] = [
- "라인 관리자 (면제직)",
- "스태프 관리자 (면제직)",
- "직원 (비면제직)"
-];
-
-/** 부록 14.3 응답 열 6 (원서 p.365로 확인: Do Not Know · Never · Rarely · Sometimes · Usually · Always) */
-export const RCOLS: string[] = [
- "모름",
- "전혀 아님 (Never)",
- "드물게 (Rarely)",
- "가끔·때로는 (Sometimes)",
- "대체로 (Usually)",
- "항상 (Always)"
-];
-
-/** 부록 14.3 영역 6과 영역별 문항 수 (합계 36) — 문항 문장은 저작권 조건 때문에 싣지 않는다 */
-export const AREAS: { n: string; k: number }[] = [
- {
-  "n": "관리",
-  "k": 13
- },
- {
-  "n": "책임성",
-  "k": 4
- },
- {
-  "n": "시설·장비·자재",
-  "k": 4
- },
- {
-  "n": "절차",
-  "k": 7
- },
- {
-  "n": "문제",
-  "k": 3
- },
- {
-  "n": "직원",
-  "k": 5
- }
-];
-
 /** 표 14.1 일반적인 관리 시스템의 6가지 기본 핵심 원칙 · p.347 */
 export const P141: string[] = [
  "경영진의 리더십 (Management leadership)",
